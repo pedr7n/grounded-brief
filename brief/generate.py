@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from brief.model import Model
 from brief.prepare import Prepared
-from brief.validate import validate
+from brief.validate import missing_required, validate
 
 SYSTEM = """Você escreve o comentário trimestral da carteira de investimentos de um cliente de um family office.
 
@@ -16,6 +16,7 @@ Regras obrigatórias:
 4. Quando citar um fato de uma classe de ativo, não mencione outra classe na mesma frase, a menos que também cite um fato dessa outra classe.
 5. Só afirme o que os fatos sustentam. Não explique causas, não comente o mercado e não faça previsões.
 6. Não escreva saudação nem despedida: o sistema adiciona.
+7. Cite todos os fatos marcados como (obrigatório).
 
 Formato da resposta:
 - Uma frase por linha.
@@ -35,6 +36,16 @@ REPAIR = """As frases abaixo foram rejeitadas pela verificação automática.
 
 Reescreva cada uma corrigindo o problema e seguindo todas as regras. Responda uma linha por frase, no formato `número: frase corrigida`. Se não for possível corrigir sem inventar informação, responda `número: REMOVER`."""
 
+ADD = """O texto não cita estes fatos obrigatórios:
+
+{items}
+
+Texto atual, com os parágrafos numerados:
+
+{text}
+
+Escreva uma frase nova para cada fato, seguindo todas as regras. Responda uma linha por frase, no formato `número do parágrafo: frase`, indicando em qual parágrafo a frase entra."""
+
 REMOVE = "REMOVER"
 
 
@@ -50,13 +61,15 @@ class Draft:
     paragraphs: list[list[str]]
     rejections: list[Rejection] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)  # sentences left out of the final text
+    missing: list[str] = field(default_factory=list)  # required fact ids still not cited at the end
 
 
 def facts_prompt(prepared: Prepared) -> str:
     lines = ["Fatos (cite pelo id):"]
     for fact in prepared.facts.values():
         owner = fact.entity or "carteira"
-        lines.append(f"{{{fact.id}}} {fact.label}: {fact.value} [{owner}]")
+        required = " (obrigatório)" if fact.required else ""
+        lines.append(f"{{{fact.id}}} {fact.label}: {fact.value} [{owner}]{required}")
     lines.append("")
     lines.append("Classes de ativo: " + ", ".join(prepared.entities))
     return "\n".join(lines)
@@ -76,19 +89,68 @@ def parse_draft(text: str) -> list[list[str]]:
     return paragraphs
 
 
-def parse_repairs(text: str) -> dict[int, str]:
-    repairs = {}
+def parse_numbered(text: str) -> list[tuple[int, str]]:
+    """Lines like "2: frase" -> [(2, "frase")], in order. Other lines are ignored."""
+    pairs = []
     for line in text.splitlines():
         match = re.match(r"\s*`?(\d+)\s*[:.)-]\s*(.+?)`?\s*$", line)
         if match:
-            repairs[int(match.group(1))] = clean(match.group(2))
-    return repairs
+            pairs.append((int(match.group(1)), clean(match.group(2))))
+    return pairs
+
+
+def parse_repairs(text: str) -> dict[int, str]:
+    return dict(parse_numbered(text))
+
+
+def _sentences(draft: Draft) -> list[str]:
+    return [s for p in draft.paragraphs for s in p if s is not None]
+
+
+def _compact(draft: Draft) -> None:
+    draft.paragraphs = [[s for s in p if s is not None] for p in draft.paragraphs]
+
+
+def _ask(model: Model, messages: list[dict[str, str]], content: str) -> str:
+    messages.append({"role": "user", "content": content})
+    reply = model.complete(messages)
+    messages.append({"role": "assistant", "content": reply})
+    return reply
+
+
+def _repair(draft: Draft, bad: list[tuple[int, int, str]], model: Model, messages: list[dict[str, str]]) -> None:
+    items = "\n".join(f"{n}. {draft.paragraphs[p][s]}\n   Motivo: {reason}"
+                      for n, (p, s, reason) in enumerate(bad, start=1))
+    repairs = parse_repairs(_ask(model, messages, REPAIR.format(items=items)))
+    for n, (p, s, _) in enumerate(bad, start=1):
+        fixed = repairs.get(n)
+        if fixed == REMOVE:
+            draft.dropped.append(draft.paragraphs[p][s])
+            draft.paragraphs[p][s] = None
+        elif fixed:
+            draft.paragraphs[p][s] = fixed
+        # No answer for this number: keep the sentence; the next check rejects it again.
+    _compact(draft)
+
+
+def _add_missing(draft: Draft, missing: list[str], prepared: Prepared, model: Model,
+                 messages: list[dict[str, str]]) -> None:
+    items = "\n".join(f"{{{id}}} {prepared.facts[id].label}: {prepared.facts[id].value}" for id in missing)
+    text = "\n\n".join(f"{n}. " + " ".join(p) for n, p in enumerate(draft.paragraphs, start=1))
+    for n, sentence in parse_numbered(_ask(model, messages, ADD.format(items=items, text=text))):
+        if 1 <= n <= len(draft.paragraphs):
+            draft.paragraphs[n - 1].append(sentence)
+        else:
+            draft.paragraphs.append([sentence])
 
 
 def generate(prepared: Prepared, model: Model, max_attempts: int = 3) -> Draft:
-    """Return a draft whose remaining sentences all pass the validator.
+    """Return a draft whose sentences all pass the validator and that cites every required fact.
 
-    Sentences still rejected after max_attempts checks are dropped and listed in Draft.dropped.
+    Each round checks every sentence. Rejected sentences go back to be fixed; once all pass,
+    missing required facts are asked for, and the new sentences are checked in the next round.
+    After max_attempts rounds, sentences still rejected are dropped (Draft.dropped) and
+    required facts still missing are reported (Draft.missing).
     """
     messages = [
         {"role": "system", "content": SYSTEM},
@@ -106,33 +168,22 @@ def generate(prepared: Prepared, model: Model, max_attempts: int = 3) -> Draft:
                 if reason is not None:
                     bad.append((p, s, reason))
                     draft.rejections.append(Rejection(attempt, sentence, reason))
-        if not bad:
+        missing = [] if bad else missing_required(_sentences(draft), prepared.facts)
+        if not bad and not missing:
             break
 
         if attempt == max_attempts:
             for p, s, _ in bad:
                 draft.dropped.append(draft.paragraphs[p][s])
                 draft.paragraphs[p][s] = None
+            _compact(draft)
             break
 
-        items = "\n".join(f"{n}. {draft.paragraphs[p][s]}\n   Motivo: {reason}"
-                          for n, (p, s, reason) in enumerate(bad, start=1))
-        messages.append({"role": "user", "content": REPAIR.format(items=items)})
-        reply = model.complete(messages)
-        messages.append({"role": "assistant", "content": reply})
+        if bad:
+            _repair(draft, bad, model, messages)
+        else:
+            _add_missing(draft, missing, prepared, model, messages)
 
-        repairs = parse_repairs(reply)
-        for n, (p, s, _) in enumerate(bad, start=1):
-            fixed = repairs.get(n)
-            if fixed == REMOVE:
-                draft.dropped.append(draft.paragraphs[p][s])
-                draft.paragraphs[p][s] = None
-            elif fixed:
-                draft.paragraphs[p][s] = fixed
-            # No answer for this number: keep the sentence; the next check rejects it again.
-
-        draft.paragraphs = [[s for s in p if s is not None] for p in draft.paragraphs]
-
-    draft.paragraphs = [[s for s in p if s is not None] for p in draft.paragraphs]
     draft.paragraphs = [p for p in draft.paragraphs if p]
+    draft.missing = missing_required(_sentences(draft), prepared.facts)
     return draft

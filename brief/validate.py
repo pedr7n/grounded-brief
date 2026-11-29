@@ -54,6 +54,16 @@ def wrong_entity(sentence: str, facts: dict[str, Fact], entities: dict[str, list
     return None
 
 
+def missing_required(sentences: list[str], facts: dict[str, Fact]) -> list[str]:
+    """Return the ids of required facts that no sentence cites, in fact order.
+
+    Unlike the other rules this one looks at the whole text: leaving something out is not
+    a property of any single sentence.
+    """
+    cited = {id for sentence in sentences for id in cited_ids(sentence)}
+    return [id for id, fact in facts.items() if fact.required and id not in cited]
+
+
 def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]]) -> str | None:
     """Run the rules in order and return the first rejection reason, or None if the sentence passes.
 

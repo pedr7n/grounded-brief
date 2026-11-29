@@ -1,7 +1,8 @@
 import pytest
 
 from brief.facts import Fact
-from brief.validate import cited_ids, named_entities, typed_number, unknown_id, validate, wrong_entity
+from brief.validate import (cited_ids, missing_required, named_entities, typed_number, unknown_id,
+                            validate, wrong_entity)
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", None),
@@ -124,3 +125,19 @@ def test_validate(sentence, passes):
 )
 def test_validate_portfolio(sentence, passes):
     assert (validate(sentence, CARTEIRA, CLASSES) is None) == passes
+
+
+# Document rule — required facts
+REQUIRED = {
+    "f1": Fact("f1", "Retorno", "+2,85%", None, required=True),
+    "f2": Fact("f2", "Patrimônio", "R$ 1,00", None),
+    "a1": Fact("a1", "Detrator", "Fundo X", "Multimercado", required=True),
+}
+
+
+def test_missing_required_lists_uncited_required_facts():
+    assert missing_required(["O patrimônio chegou a {f2}."], REQUIRED) == ["f1", "a1"]
+
+
+def test_missing_required_looks_across_sentences():
+    assert missing_required(["Rendeu {f1}.", "O {a1} caiu."], REQUIRED) == []

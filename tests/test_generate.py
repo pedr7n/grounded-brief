@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -23,8 +24,15 @@ class FakeModel:
 
 
 @pytest.fixture
-def prepared():
+def full():
+    """The Andrade example as prepare() builds it, with required facts."""
     return prepare(json.loads(EXAMPLE.read_text()))
+
+
+@pytest.fixture
+def prepared(full):
+    """Same facts with nothing required, for tests about other parts of the loop."""
+    return replace(full, facts={id: replace(f, required=False) for id, f in full.facts.items()})
 
 
 def test_clean_draft_needs_one_call(prepared):
@@ -93,3 +101,70 @@ def test_render_avoids_double_period_after_points(prepared):
 def test_render_refuses_unknown_ids(prepared):
     with pytest.raises(ValueError, match="f99"):
         render([["Valor {f99}."]], prepared)
+
+
+# Required facts. In the Andrade example: f4 (return), f5 (benchmark return), a5 and a6 (detractors).
+COMPLETE = "Sua carteira rendeu {f4}, contra {f5} do {a1}.\n\nOs destaques negativos foram o {a5} e o {a6}."
+
+
+def test_required_facts_are_marked_in_the_prompt(full):
+    model = FakeModel(COMPLETE)
+    generate(full, model)
+    facts_message = model.calls[0][1]["content"]
+    assert "{f4} Retorno da carteira no período: +2,85% [carteira] (obrigatório)" in facts_message
+    assert "{f6} Diferença da carteira para o benchmark no período: -0,45 p.p. [carteira]\n" in facts_message
+
+
+def test_complete_draft_needs_one_call(full):
+    model = FakeModel(COMPLETE)
+    draft = generate(full, model)
+    assert len(model.calls) == 1 and draft.missing == []
+
+
+def test_missing_required_facts_are_asked_for_and_placed_in_their_paragraph(full):
+    model = FakeModel(
+        "Sua carteira rendeu {f4}, contra {f5} do {a1}.\n\nO patrimônio chegou a {f2}.",
+        "2: O {a5} teve contribuição de {f31}.\n2: O {a6} teve contribuição de {f32}.",
+    )
+    draft = generate(full, model)
+    request = model.calls[1][-1]["content"]
+    assert "{a5} Ativo com contribuição negativa: ETF S&P 500" in request
+    assert "2. O patrimônio chegou a {f2}." in request
+    assert draft.paragraphs[1] == ["O patrimônio chegou a {f2}.", "O {a5} teve contribuição de {f31}.",
+                                   "O {a6} teve contribuição de {f32}."]
+    assert draft.missing == []
+
+
+def test_added_sentences_are_validated_too(full):
+    model = FakeModel(
+        "Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+        "1: O ETF S&P 500 e o {a6} tiveram contribuição negativa.",  # types the name: rejected
+        "1: Os destaques negativos foram o {a5} e o {a6}.",
+    )
+    draft = generate(full, model)
+    assert draft.rejections[0].sentence == "O ETF S&P 500 e o {a6} tiveram contribuição negativa."
+    assert draft.paragraphs == [["Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+                                 "Os destaques negativos foram o {a5} e o {a6}."]]
+    assert draft.missing == []
+
+
+def test_sentence_for_unknown_paragraph_becomes_a_new_paragraph(full):
+    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+                      "7: Os destaques negativos foram o {a5} e o {a6}.")
+    draft = generate(full, model)
+    assert draft.paragraphs[-1] == ["Os destaques negativos foram o {a5} e o {a6}."]
+
+
+def test_still_missing_after_last_attempt_is_reported(full):
+    model = FakeModel("Sua carteira rendeu {f4}.", "1: Nada a acrescentar.", "1: Ainda nada.")
+    draft = generate(full, model, max_attempts=3)
+    assert draft.missing == ["f5", "a5", "a6"]
+    assert draft.paragraphs[0][0] == "Sua carteira rendeu {f4}."
+
+
+def test_dropping_a_sentence_can_make_a_required_fact_missing(full):
+    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}.\nO {a5} e o {a6} caíram 3%.",
+                      "1: REMOVER", "1: Nada.")
+    draft = generate(full, model, max_attempts=3)
+    assert draft.dropped == ["O {a5} e o {a6} caíram 3%."]
+    assert draft.missing == ["a5", "a6"]

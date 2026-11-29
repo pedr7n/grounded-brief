@@ -36,6 +36,9 @@ def main() -> None:
         print(f"[rejeitada, rodada {r.attempt}] {r.sentence}\n    motivo: {r.reason}", file=sys.stderr)
     for s in draft.dropped:
         print(f"[removida] {s}", file=sys.stderr)
+    for id in draft.missing:
+        fact = prepared.facts[id]
+        print(f"[faltando] {{{id}}} {fact.label}: {fact.value}", file=sys.stderr)
 
 
 if __name__ == "__main__":

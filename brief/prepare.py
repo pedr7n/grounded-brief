@@ -47,10 +47,11 @@ class _Ids:
         self.facts: dict[str, Fact] = {}
         self.counts: dict[str, int] = {}
 
-    def add(self, kind: str, label: str, value: str, entity: str | None, source: str) -> str:
+    def add(self, kind: str, label: str, value: str, entity: str | None, source: str,
+            required: bool = False) -> str:
         self.counts[kind] = self.counts.get(kind, 0) + 1
         id = f"{kind}{self.counts[kind]}"
-        self.facts[id] = Fact(id, label, value, entity, source)
+        self.facts[id] = Fact(id, label, value, entity, source, required)
         return id
 
 
@@ -88,9 +89,11 @@ def _portfolio(ids: _Ids, data: dict) -> None:
         else "Movimentações líquidas no período"
     ids.add("f", label, fmt.money(abs(flows)), None, "portfolio.net_flows (valor absoluto)")
 
-    ids.add("f", "Retorno da carteira no período", fmt.percent(p["return_pct"]), None, "portfolio.return_pct")
+    # Required: a letter that doesn't say how the portfolio did against its benchmark is not a letter.
+    ids.add("f", "Retorno da carteira no período", fmt.percent(p["return_pct"]), None, "portfolio.return_pct",
+            required=True)
     ids.add("f", "Retorno do benchmark no período", fmt.percent(b["return_pct"]), None,
-            "portfolio.benchmark.return_pct")
+            "portfolio.benchmark.return_pct", required=True)
     ids.add("f", "Diferença da carteira para o benchmark no período",
             fmt.points(_d(p["return_pct"]) - _d(b["return_pct"])), None,
             "portfolio.return_pct − portfolio.benchmark.return_pct")
@@ -126,10 +129,10 @@ def _allocation(ids: _Ids, data: dict) -> None:
                 c, f"{src}.contribution_pp")
 
 
-def _assets(ids: _Ids, rows: list[dict], key: str, label: str) -> None:
+def _assets(ids: _Ids, rows: list[dict], key: str, label: str, required: bool = False) -> None:
     for i, row in rows:
         c = row["asset_class"]
-        a = ids.add("a", label, row["name"], c, f"{key}[{i}].name")
+        a = ids.add("a", label, row["name"], c, f"{key}[{i}].name", required)
         ids.add("f", f"Contribuição de {a} para o retorno da carteira", fmt.points(row["contribution_pp"]),
                 c, f"{key}[{i}].contribution_pp")
 
@@ -156,7 +159,9 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
     _portfolio(ids, data)
     _allocation(ids, data)
     _assets(ids, select_contributors(data, config), "top_contributors", "Ativo com contribuição positiva")
-    _assets(ids, select_detractors(data, config), "top_detractors", "Ativo com contribuição negativa")
+    # Required: bad news that passed the office's threshold must not be left out.
+    _assets(ids, select_detractors(data, config), "top_detractors", "Ativo com contribuição negativa",
+            required=True)
 
     classes = [row["asset_class"] for row in data["allocation"]]
     entities = {c: config.aliases.get(c, []) for c in classes}
