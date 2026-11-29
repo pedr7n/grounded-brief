@@ -1,0 +1,19 @@
+Cliente;Ativo;Classe;Peso Inicial;Peso Final;Contribuição (p.p.)
+CL-0042;Tesouro IPCA+ 2035;Renda Fixa;15,0%;15,0%;0,52
+CL-0042;CDB Pós-fixado Banco Alfa;Renda Fixa;12,0%;12,0%;0,30
+CL-0042;Fundo RF Crédito;Renda Fixa;7,0%;7,0%;0,22
+CL-0042;LCA Banco Gama;Renda Fixa;6,0%;5,0%;0,20
+CL-0042;Debênture Energia Sul;Renda Fixa;5,0%;5,0%;0,20
+CL-0042;Fundo de Ações Brasil Valor;Renda Variável;8,0%;9,0%;0,38
+CL-0042;Fundo Dividendos Plus;Renda Variável;7,0%;7,0%;0,29
+CL-0042;ETF Ibovespa;Renda Variável;5,0%;6,0%;0,23
+CL-0042;Fundo Macro Alfa;Multimercado;6,0%;5,0%;-0,05
+CL-0042;Fundo Long Short Delta;Multimercado;7,0%;7,0%;0,24
+CL-0042;Fundo Multimercado Estratégia;Multimercado;7,0%;7,0%;0,23
+CL-0042;ETF S&P 500;Internacional;8,0%;8,0%;-0,12
+CL-0042;Fundo Global Equities;Internacional;7,0%;7,0%;0,21
+CL-0107;LCI Banco Beta;Renda Fixa;30,0%;29,0%;1,10
+CL-0107;Tesouro Selic 2029;Renda Fixa;25,0%;25,0%;0,95
+CL-0107;CDB Banco Alfa;Renda Fixa;25,0%;24,0%;0,91
+CL-0107;Fundo Multimercado Estratégia;Multimercado;15,0%;17,0%;0,51
+CL-0107;Fundo Global Equities;Internacional;5,0%;5,0%;0,15

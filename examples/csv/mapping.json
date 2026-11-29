@@ -1,0 +1,31 @@
+{
+  "encoding": "auto",
+  "delimiter": "auto",
+  "decimal": "auto",
+  "portfolios": {
+    "client_id": "Cliente",
+    "name": "Nome",
+    "salutation": "Saudação",
+    "period_label": "Período",
+    "period_start": "Início",
+    "period_end": "Fim",
+    "market_value_start": "Patrimônio Inicial",
+    "market_value_end": "Patrimônio Final",
+    "net_flows": "Movimentações",
+    "return_pct": "Retorno Trimestre",
+    "return_ytd_pct": "Retorno Ano",
+    "benchmark": "Benchmark",
+    "benchmark_return_pct": "Benchmark Trimestre",
+    "benchmark_return_ytd_pct": "Benchmark Ano",
+    "analyst_notes": "Considerações",
+    "client_profile": "Perfil"
+  },
+  "positions": {
+    "client_id": "Cliente",
+    "asset": "Ativo",
+    "asset_class": "Classe",
+    "weight_start_pct": "Peso Inicial",
+    "weight_end_pct": "Peso Final",
+    "contribution_pp": "Contribuição (p.p.)"
+  }
+}

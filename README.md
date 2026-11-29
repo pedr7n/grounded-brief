@@ -81,6 +81,17 @@ python -m brief examples/quarterly_portfolio/andrade.json
 
 The report goes to stdout. Rejected sentences, and any dropped after three rounds, go to stderr.
 
+### From spreadsheet exports (CSV)
+
+Most data arrives as CSV: one file with a row per client, one with a row per asset. A mapping says which column holds what; the asset rows are summed into asset classes.
+
+```bash
+python -m brief.ingest examples/csv/mapping.json examples/csv/carteiras.csv examples/csv/posicoes.csv --out reports/
+python -m brief reports/CL-0042.json
+```
+
+The encoding, the column separator and the decimal separator can each be set in the mapping or left as `"auto"`. Brazilian files (`;`, `1.234,56`, `R$`, `%`) are the common case, and a number read the wrong way would be 1,000 times off without any error, so the decimal separator is never guessed value by value: each column decides from its own unambiguous values, then the rest of the file decides, and a column with only values like `1.500` is rejected until the mapping says how to read it. Every problem is reported at once, with file, line and column.
+
 ## Roadmap
 
 - [x] Fact model and citation parser
@@ -89,7 +100,7 @@ The report goes to stdout. Rejected sentences, and any dropped after three round
 - [x] Prompt and model call (any OpenAI-compatible endpoint), with rejected sentences sent back to be fixed
 - [x] Rendering: citations replaced by formatted values
 - [x] Model chooses what to highlight; analyst notes and client profile as context
-- [ ] CSV processor
+- [x] CSV processor, with a mapping per source and no guessing on number formats
 - [ ] Evaluation on public quarterly reports: errors with and without the validator, per model
 - [ ] HTTP API and Docker
 - [ ] Demo page
