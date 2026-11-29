@@ -52,6 +52,8 @@ Citations come in three kinds: `{f1}` for numbers, `{a1}` for names (assets, ben
 
 One more rule looks at the whole text instead of a single sentence: **required facts** must be cited somewhere. The fact builder marks the portfolio's and the benchmark's return, for the quarter and the year, and every detractor as required, so the model cannot leave out how the portfolio did or the bad news. When one is missing, the model is asked for a sentence that cites it, and that sentence goes through the same rules.
 
+The input can also carry the analyst's notes and the client's profile as free text. The model uses the notes to explain decisions ("aumentamos renda variável por enxergar preços atrativos") and the profile to set tone and emphasis. They are context, not facts: a number in the notes still cannot reach the text, and the client's name is removed from them before anything is sent to the model.
+
 The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
 
 What the validator does not catch: a real number in a wrong claim it has no rule for. Rankings and benchmark comparisons are checked, but "Retail grew because of new stores" passes: there is no data about why. Those cases need a person, and the evaluation will measure how often they happen.
@@ -86,6 +88,7 @@ The report goes to stdout. Rejected sentences, and any dropped after three round
 - [x] Fact builder for quarterly portfolio reports, with Brazilian formatting and derived facts (`brief/prepare.py`)
 - [x] Prompt and model call (any OpenAI-compatible endpoint), with rejected sentences sent back to be fixed
 - [x] Rendering: citations replaced by formatted values
+- [x] Model chooses what to highlight; analyst notes and client profile as context
 - [ ] CSV processor
 - [ ] Evaluation on public quarterly reports: errors with and without the validator, per model
 - [ ] HTTP API and Docker

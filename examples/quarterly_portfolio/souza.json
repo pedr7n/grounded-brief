@@ -14,6 +14,10 @@
     "name": "Carlos Souza",
     "salutation": "Prezado Sr. Carlos Souza"
   },
+  "context": {
+    "analyst_notes": "O cliente pediu mais liquidez para a compra de um imóvel no próximo ano, por isso reduzimos a renda fixa de prazo mais longo e aumentamos multimercado de liquidez diária.",
+    "client_profile": "Cliente conservador, aposentado, acompanha os números de perto. Prefere um tom formal."
+  },
   "portfolio": {
     "market_value_start": 8500000.00,
     "market_value_end": 9107700.00,

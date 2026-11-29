@@ -28,6 +28,8 @@ def main() -> None:
 
     with open(args.report, encoding="utf-8") as f:
         prepared = prepare(json.load(f))
+    for warning in prepared.warnings:
+        print(f"[aviso] {warning}", file=sys.stderr)
     model = OpenAICompatible(os.environ["LLM_BASE_URL"], os.environ["LLM_API_KEY"], os.environ["LLM_MODEL"])
     draft = generate(prepared, model, args.attempts)
 

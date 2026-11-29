@@ -168,3 +168,21 @@ def test_dropping_a_sentence_can_make_a_required_fact_missing(full):
     draft = generate(full, model, max_attempts=3)
     assert draft.dropped == ["O {a5} e o {a6} caíram 3%."]
     assert draft.missing == ["a5", "a6"]
+
+
+def test_notes_and_profile_are_sent_as_context(prepared):
+    model = FakeModel("Sua carteira rendeu {f4}.")
+    generate(prepared, model)
+    facts_message = model.calls[0][1]["content"]
+    assert "Notas do analista (contexto, não são fatos):\nAumentamos a exposição" in facts_message
+    assert "Perfil do cliente (para o tom e a ênfase, não mencione):\nFamília com perfil moderado" in facts_message
+
+
+def test_client_name_in_the_notes_never_reaches_the_model(prepared):
+    data = json.loads(EXAMPLE.read_text())
+    data["context"]["analyst_notes"] = "A Família Andrade pediu menos risco."
+    full = prepare(data)
+    plain = replace(full, facts={id: replace(f, required=False) for id, f in full.facts.items()})
+    model = FakeModel("Sua carteira rendeu {f4}.")
+    generate(plain, model)
+    assert "Andrade" not in json.dumps(model.calls, ensure_ascii=False)

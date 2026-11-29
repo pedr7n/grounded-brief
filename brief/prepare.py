@@ -4,6 +4,7 @@ Everything the model sees comes out of here. The client's name and salutation ar
 apart in Prepared and never become facts.
 """
 
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -40,6 +41,9 @@ class Prepared:
     gap: BenchmarkGap
     salutation: str  # local only: filled in by rendering, never sent to the model
     client_id: str
+    notes: str = ""  # analyst's notes, sent to the model as context (client name removed)
+    profile: str = ""  # client profile, sent to the model to adjust tone and emphasis
+    warnings: list[str] = field(default_factory=list)  # for the analyst, about the inputs
 
 
 class _Ids:
@@ -157,6 +161,30 @@ def select_detractors(data: dict, config: Config) -> list[tuple[int, dict]]:
     return rows[: config.top_detractors]
 
 
+def _context(data: dict) -> tuple[str, str, list[str]]:
+    """Read the analyst's notes and the client profile, removing the client's name.
+
+    Both go to the model, so the name is replaced before anything leaves the server.
+    """
+    context = data.get("context", {})
+    name = data["client"]["name"]
+    warnings = []
+    texts = {}
+    for key in ("analyst_notes", "client_profile"):
+        text = (context.get(key) or "").strip()
+        if re.search(re.escape(name), text, re.IGNORECASE):
+            text = re.sub(re.escape(name), "o cliente", text, flags=re.IGNORECASE)
+            warnings.append(f"context.{key} mentioned the client's name; it was replaced by 'o cliente'.")
+        surname = name.split()[-1]
+        if len(surname) >= 3 and re.search(rf"\b{re.escape(surname)}\b", text, re.IGNORECASE):
+            warnings.append(f"context.{key} still mentions '{surname}', which may identify the client.")
+        if re.search(r"\d", text):
+            warnings.append(f"context.{key} has numbers. They will not appear in the text, since the model can only "
+                            "cite facts; if a number matters, add it to the data.")
+        texts[key] = text
+    return texts["analyst_notes"], texts["client_profile"], warnings
+
+
 def prepare(data: dict, config: Config = Config()) -> Prepared:
     _check(data)
     ids = _Ids()
@@ -175,6 +203,7 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
         "weight_change": {row["asset_class"]: float(_d(row["weight_end_pct"]) - _d(row["weight_start_pct"]))
                           for row in data["allocation"]},
     })
+    notes, profile, warnings = _context(data)
 
     return Prepared(
         facts=ids.facts,
@@ -187,4 +216,7 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
         ),
         salutation=data["client"]["salutation"],
         client_id=data["client"]["id"],
+        notes=notes,
+        profile=profile,
+        warnings=warnings,
     )

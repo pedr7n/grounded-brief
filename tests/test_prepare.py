@@ -147,6 +147,39 @@ def test_benchmark_gap(andrade, souza):
     assert souza.gap.quarter == 0.32 and souza.gap.year == 0.65
 
 
+def test_context_is_read(andrade):
+    assert andrade.notes.startswith("Aumentamos a exposição em renda variável")
+    assert "perfil moderado" in andrade.profile
+    assert andrade.warnings == []
+
+
+def test_context_is_optional():
+    data = load("andrade")
+    del data["context"]
+    prepared = prepare(data)
+    assert (prepared.notes, prepared.profile, prepared.warnings) == ("", "", [])
+
+
+def test_client_name_is_removed_from_the_context():
+    data = load("andrade")
+    data["context"]["analyst_notes"] = "A família andrade pediu menos risco."
+    prepared = prepare(data)
+    assert prepared.notes == "A o cliente pediu menos risco."
+    assert any("replaced" in w for w in prepared.warnings)
+
+
+def test_surname_alone_is_flagged():
+    data = load("souza")
+    data["context"]["client_profile"] = "O Sr. Souza prefere tom formal."
+    assert any("'Souza'" in w for w in prepare(data).warnings)
+
+
+def test_numbers_in_the_context_are_flagged():
+    data = load("andrade")
+    data["context"]["analyst_notes"] = "Reduzimos renda variável em 5%."
+    assert any("numbers" in w for w in prepare(data).warnings)
+
+
 def test_weight_changes_are_ranked(andrade):
     changes = andrade.rankings.values["weight_change"]
     assert changes == {"Renda Fixa": -1.0, "Multimercado": -1.0, "Renda Variável": 2.0, "Internacional": 0.0}

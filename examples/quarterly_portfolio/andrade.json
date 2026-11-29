@@ -14,6 +14,10 @@
     "name": "Família Andrade",
     "salutation": "Prezada Família Andrade"
   },
+  "context": {
+    "analyst_notes": "Aumentamos a exposição em renda variável por enxergar preços atrativos na bolsa local. Mantivemos a parcela internacional, apesar do trimestre fraco, porque ela protege a carteira no longo prazo. A alocação em multimercado foi reduzida para abrir espaço para a bolsa.",
+    "client_profile": "Família com perfil moderado, foco em preservar o patrimônio no longo prazo. Prefere linguagem direta e sem jargão."
+  },
   "portfolio": {
     "market_value_start": 47200000.00,
     "market_value_end": 48045200.00,

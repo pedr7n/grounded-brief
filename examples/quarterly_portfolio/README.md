@@ -19,6 +19,8 @@ Each `*.json` file has an `*_expected.md` next to it: the text we want the finis
 | `report.currency` | ISO code; all money fields are in this currency. |
 | `client.id` | Internal id. |
 | `client.name`, `client.salutation` | **Never sent to the model.** Filled in by code when rendering. The salutation is given, not inferred, so the code never guesses how to address someone. |
+| `context.analyst_notes` (optional) | Free text from the analyst: decisions and their reasons. Sent to the model as context, never as facts. The client's name is replaced by "o cliente" before sending; numbers trigger a warning, since they cannot reach the text. |
+| `context.client_profile` (optional) | Free text about the client (risk profile, preferred tone). Used for tone and emphasis, never mentioned in the text. |
 | `portfolio.market_value_start` / `_end` | Money, plain numbers with `.` as decimal separator. |
 | `portfolio.net_flows` | Contributions minus withdrawals in the period. Negative = net withdrawal. |
 | `portfolio.return_pct`, `return_ytd_pct` | Time-weighted return in percent (`2.85` means 2.85%), as reported by the source. Not recomputed from the values. |
@@ -34,5 +36,5 @@ Units are in the field name: `_pct` is percent, `_pp` is percentage points, no s
 1. ~~Names with digits~~: solved, asset names and periods are cited as `{a1}` and `{p1}`.
 2. ~~"Group" entity~~: solved, whole-portfolio facts have `entity=None` and entities have aliases.
 3. ~~Derived numbers~~: solved, `brief/prepare.py` computes the difference to the benchmark and the return as a percentage of it, and records the formula in each fact's `source`.
-4. **Analyst notes.** Real letters usually include market context written by a person. Should the format accept a free-text field that is passed through untouched?
+4. ~~Analyst notes~~: solved, `context.analyst_notes` and `context.client_profile`. Claims about weight changes are checked against the data, so notes that contradict it are caught.
 5. **Thresholds.** How many contributors/detractors to include is a business rule, configured per office (`Config` in `brief/prepare.py`) and applied in code before the model sees anything. Current default: top 3 contributors at or above +0,03 p.p., top 2 detractors at or below −0,03 p.p. The floor should be calibrated against 20–30 past letters (smallest negative that was mentioned vs largest that was left out).

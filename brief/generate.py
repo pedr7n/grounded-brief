@@ -14,10 +14,12 @@ Regras obrigatórias:
 2. Nunca escreva um número, uma data, um ano, um percentual, o nome de um ativo ou o nome do benchmark por extenso. Cite sempre pelo id entre chaves, por exemplo {f4} ou {a2}, sem crases nem aspas em volta. Nenhum dígito pode aparecer fora das chaves, nem em ordinais como "3º".
 3. Só cite ids que estão na lista de fatos.
 4. Quando citar um fato de uma classe de ativo, não mencione outra classe na mesma frase, a menos que também cite um fato dessa outra classe.
-5. Só afirme o que os fatos sustentam. Não explique causas, não comente o mercado e não faça previsões.
+5. Só afirme o que os fatos e as notas do analista sustentam. Não invente causas, não comente o mercado e não faça previsões além do que as notas dizem.
 6. Não escreva saudação nem despedida: o sistema adiciona.
 7. Cite todos os fatos marcados como (obrigatório).
 8. Retorno é quanto uma classe rendeu; contribuição é quanto ela somou ao resultado da carteira. Ao dizer que uma classe foi a maior, a menor, liderou ou foi destaque, diga se é em retorno ou em contribuição.
+9. As notas do analista explicam decisões e contexto: use-as para dar sentido aos números, com as palavras de quem gere a carteira ("aumentamos", "optamos por"). Elas não são fatos: nunca repita números que apareçam nelas.
+10. O perfil do cliente diz o que destacar e em que tom escrever. Não o mencione no texto.
 
 Escolha o que dizer:
 - Não cite todos os fatos. Uma boa carta tem de 6 a 10 frases, em 3 ou 4 parágrafos, e usa só os fatos que ajudam o cliente a entender o trimestre.
@@ -78,6 +80,10 @@ def facts_prompt(prepared: Prepared) -> str:
         lines.append(f"{{{fact.id}}} {fact.label}: {fact.value} [{owner}]{required}")
     lines.append("")
     lines.append("Classes de ativo: " + ", ".join(prepared.entities))
+    if prepared.notes:
+        lines += ["", "Notas do analista (contexto, não são fatos):", prepared.notes]
+    if prepared.profile:
+        lines += ["", "Perfil do cliente (para o tom e a ênfase, não mencione):", prepared.profile]
     return "\n".join(lines)
 
 
