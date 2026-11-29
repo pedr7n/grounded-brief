@@ -29,6 +29,7 @@ A sentence is rejected, with a reason, when it:
 | Cites another entity's fact | `Wholesale margin improved to {f5}.` | `f5` is the Retail margin. |
 | Claims a ranking that is false | `Renda Variável was the largest contributor.` | Renda Fixa contributed more. Ambiguous words ("led", "highlight") must hold for both return and contribution, unless the sentence says which one it means. |
 | Gets the benchmark comparison wrong | `Sua carteira ficou acima do CDI no trimestre.` | The portfolio trailed the CDI. The period (quarter or year) is read from the words around the claim. |
+| Gets a weight change wrong | `Reduzimos a exposição em renda variável.` | Its weight went up. This is where the analyst's notes and the data can disagree. |
 
 ```python
 from brief.facts import Fact

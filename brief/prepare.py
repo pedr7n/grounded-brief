@@ -172,6 +172,8 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
     rankings = Rankings({
         "contribution": {row["asset_class"]: row["contribution_pp"] for row in data["allocation"]},
         "return": {row["asset_class"]: row["return_pct"] for row in data["allocation"]},
+        "weight_change": {row["asset_class"]: float(_d(row["weight_end_pct"]) - _d(row["weight_start_pct"]))
+                          for row in data["allocation"]},
     })
 
     return Prepared(

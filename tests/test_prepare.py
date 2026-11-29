@@ -145,3 +145,14 @@ def test_validator_catches_the_ambiguous_highlight(andrade):
 def test_benchmark_gap(andrade, souza):
     assert (andrade.gap.name, andrade.gap.quarter, andrade.gap.year) == ("CDI", -0.45, -1.10)
     assert souza.gap.quarter == 0.32 and souza.gap.year == 0.65
+
+
+def test_weight_changes_are_ranked(andrade):
+    changes = andrade.rankings.values["weight_change"]
+    assert changes == {"Renda Fixa": -1.0, "Multimercado": -1.0, "Renda Variável": 2.0, "Internacional": 0.0}
+
+
+def test_validator_catches_notes_that_contradict_the_data(andrade):
+    # If the notes said "reduzimos renda variável", the model would repeat it; the data says it went up.
+    sentence = "Reduzimos a exposição em renda variável para proteger o patrimônio."
+    assert "went up" in validate(sentence, andrade.facts, andrade.entities, andrade.rankings, andrade.gap)

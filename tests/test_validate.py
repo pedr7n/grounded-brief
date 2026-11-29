@@ -2,7 +2,7 @@ import pytest
 
 from brief.facts import BenchmarkGap, Fact, Rankings
 from brief.validate import (cited_ids, missing_required, named_entities, typed_number, unknown_id,
-                            validate, wrong_direction, wrong_entity, wrong_ranking)
+                            validate, wrong_direction, wrong_entity, wrong_ranking, wrong_weight_change)
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", None),
@@ -280,3 +280,42 @@ def test_superou_without_the_benchmark_is_not_a_benchmark_claim():
 
 def test_validate_runs_the_direction_rule():
     assert validate("Sua carteira ficou acima do CDI no trimestre.", BENCH, CLASSES, None, BELOW_BOTH) is not None
+
+
+# Rule 6 — weight changes. Renda Variável up, Multimercado down, Renda Fixa unchanged.
+WEIGHTS = Rankings({"weight_change": {"Renda Fixa": 0.0, "Renda Variável": 2.0, "Multimercado": -1.0}})
+
+
+def weight(sentence: str) -> str | None:
+    return wrong_weight_change(sentence, CARTEIRA, CLASSES, WEIGHTS)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Aumentamos a exposição em renda variável.",
+    "A alocação em multimercado foi reduzida para abrir espaço para a bolsa.",
+    "Mantivemos o peso da renda fixa.",
+    "A participação da renda variável subiu, enquanto a do multimercado caiu.",
+    "A renda variável subiu no trimestre.",  # about return, not weight
+    "Na renda fixa, reduzimos a posição no {a1}.",  # about an asset
+])
+def test_wrong_weight_change_accepts_true_claims(sentence):
+    assert weight(sentence) is None
+
+
+@pytest.mark.parametrize("sentence", [
+    "Reduzimos a exposição em renda variável.",
+    "Aumentamos a alocação em multimercado.",
+    "O peso da renda fixa caiu.",
+    "Mantivemos a exposição em renda variável.",
+])
+def test_wrong_weight_change_rejects_false_claims(sentence):
+    assert weight(sentence) is not None
+
+
+def test_wrong_weight_change_reason_says_what_happened():
+    assert weight("Reduzimos a exposição em renda variável.") == \
+        "Says the weight of Renda Variável went down, but it went up."
+
+
+def test_validate_runs_the_weight_rule():
+    assert validate("Reduzimos a exposição em renda variável.", CARTEIRA, CLASSES, WEIGHTS) is not None

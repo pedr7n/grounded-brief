@@ -179,6 +179,44 @@ def wrong_direction(sentence: str, facts: dict[str, Fact], gap: BenchmarkGap | N
     return None
 
 
+# Claims that a class's weight went up, down or stayed. Only read in sentences about weight,
+# since "a renda variável subiu" alone is about its return.
+WEIGHT_WORDS = re.compile(r"\b(peso|exposicao|alocacao|participacao|posicao|fatia|parcela alocada)")
+WEIGHT_UP = re.compile(r"aument|elev|\bsub(iu|iram|ir)\b|cresceu|ampli|reforc|acrescent")
+WEIGHT_DOWN = re.compile(r"reduz|diminu|\bcai(u|ram)\b|\bcort|recu(ou|aram)|enxug")
+WEIGHT_SAME = re.compile(r"mant(eve|ivemos|iveram|ida|ido)|estavel|inalterad|permaneceu")
+
+
+def wrong_weight_change(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]],
+                        rankings: Rankings | None) -> str | None:
+    """Reject "reduzimos a exposição em renda variável" when its weight went up.
+
+    This is where the analyst's notes and the data can disagree. The claim is taken to be
+    about the class named closest to the verb; sentences citing an asset are skipped.
+    """
+    if rankings is None or "weight_change" not in rankings.values:
+        return None
+    if any(id.startswith("a") and facts[id].entity is not None for id in cited_ids(sentence)):
+        return None
+    text = _text(sentence)
+    if not WEIGHT_WORDS.search(text):
+        return None
+    mentions = entity_mentions(text, entities)
+    if not mentions:
+        return None
+    changes = rankings.values["weight_change"]
+    for pattern, said in ((WEIGHT_UP, "went up"), (WEIGHT_DOWN, "went down"), (WEIGHT_SAME, "stayed the same")):
+        for verb in pattern.finditer(text):
+            entity = min(mentions, key=lambda m: abs(m[1] - verb.start()))[0]
+            if entity not in changes:
+                continue
+            change = changes[entity]
+            actual = "went up" if change > 0 else "went down" if change < 0 else "stayed the same"
+            if actual != said:
+                return f"Says the weight of {entity} {said}, but it {actual}."
+    return None
+
+
 def missing_required(sentences: list[str], facts: dict[str, Fact]) -> list[str]:
     """Return the ids of required facts that no sentence cites, in fact order.
 
@@ -213,6 +251,10 @@ def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str
         return reason
 
     reason = wrong_direction(sentence, facts, gap)
+    if reason is not None:
+        return reason
+
+    reason = wrong_weight_change(sentence, facts, entities, rankings)
     if reason is not None:
         return reason
 
