@@ -15,3 +15,11 @@ def unknown_id(sentence: str, facts: dict[str, Fact]) -> str | None:
         if id not in facts:
             return f"Cited {id}, which is not in facts."
     return None
+    
+
+def typed_number(sentence: str) -> str | None:
+    rest = CITATION.sub("", sentence)
+    if re.search(r"\d", rest):
+        return "Types a number the facts do not supply."
+
+    return None

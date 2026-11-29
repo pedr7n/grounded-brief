@@ -1,5 +1,5 @@
 from brief.facts import Fact
-from brief.validate import cited_ids, unknown_id
+from brief.validate import cited_ids, typed_number, unknown_id
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", "Group"),
@@ -25,3 +25,12 @@ def test_unknown_id_reason_names_the_id():
 
 def test_unknown_id_accepts_known_facts():
     assert unknown_id("Revenue was {f1}, retail {f3}.", FACTS) is None
+
+
+# Rule 2 — typed number
+def test_typed_number_rejects_digit_in_text():
+    assert typed_number("Net debt fell roughly 9% to {f1}.") is not None
+
+
+def test_typed_number_ignores_digits_inside_citations():
+    assert typed_number("Revenue was {f1} and retail {f3}.") is None
