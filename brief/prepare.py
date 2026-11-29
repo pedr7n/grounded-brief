@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from brief import format as fmt
-from brief.facts import Fact, Rankings
+from brief.facts import BenchmarkGap, Fact, Rankings
 
 SCHEMA_VERSION = "0.1"
 REPORT_TYPE = "quarterly_portfolio"
@@ -37,6 +37,7 @@ class Prepared:
     facts: dict[str, Fact]
     entities: dict[str, list[str]]
     rankings: Rankings
+    gap: BenchmarkGap
     salutation: str  # local only: filled in by rendering, never sent to the model
     client_id: str
 
@@ -177,6 +178,11 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
         facts=ids.facts,
         entities=entities,
         rankings=rankings,
+        gap=BenchmarkGap(
+            name=data["portfolio"]["benchmark"]["name"],
+            quarter=float(_d(data["portfolio"]["return_pct"]) - _d(data["portfolio"]["benchmark"]["return_pct"])),
+            year=float(_d(data["portfolio"]["return_ytd_pct"]) - _d(data["portfolio"]["benchmark"]["return_ytd_pct"])),
+        ),
         salutation=data["client"]["salutation"],
         client_id=data["client"]["id"],
     )

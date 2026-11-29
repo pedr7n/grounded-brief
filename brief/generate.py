@@ -170,7 +170,7 @@ def generate(prepared: Prepared, model: Model, max_attempts: int = 3) -> Draft:
         bad = []
         for p, paragraph in enumerate(draft.paragraphs):
             for s, sentence in enumerate(paragraph):
-                reason = validate(sentence, prepared.facts, prepared.entities, prepared.rankings)
+                reason = validate(sentence, prepared.facts, prepared.entities, prepared.rankings, prepared.gap)
                 if reason is not None:
                     bad.append((p, s, reason))
                     draft.rejections.append(Rejection(attempt, sentence, reason))

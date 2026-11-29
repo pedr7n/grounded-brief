@@ -1,8 +1,8 @@
 import pytest
 
-from brief.facts import Fact, Rankings
+from brief.facts import BenchmarkGap, Fact, Rankings
 from brief.validate import (cited_ids, missing_required, named_entities, typed_number, unknown_id,
-                            validate, wrong_entity, wrong_ranking)
+                            validate, wrong_direction, wrong_entity, wrong_ranking)
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", None),
@@ -227,3 +227,56 @@ def test_wrong_ranking_skipped_without_rankings():
 def test_validate_runs_the_ranking_rule():
     assert validate("A renda variável puxou o resultado.", CARTEIRA, CLASSES, RANKINGS) is not None
 
+
+# Rule 5 — above or below the benchmark. Andrade: below in the quarter and in the year.
+BENCH = {
+    **CARTEIRA,
+    "a2": Fact("a2", "Benchmark", "CDI", None, "portfolio.benchmark.name"),
+    "f5": Fact("f5", "Retorno do benchmark no período", "+3,30%", None, "portfolio.benchmark.return_pct"),
+    "f8": Fact("f8", "Retorno da carteira no ano", "+9,10%", None, "portfolio.return_ytd_pct"),
+    "f9": Fact("f9", "Retorno do benchmark no ano", "+10,20%", None, "portfolio.benchmark.return_ytd_pct"),
+}
+BELOW_BOTH = BenchmarkGap("CDI", quarter=-0.45, year=-1.10)
+MIXED = BenchmarkGap("CDI", quarter=-0.45, year=0.65)
+
+
+@pytest.mark.parametrize("sentence", [
+    "Sua carteira rendeu {f1}, abaixo do CDI no trimestre.",
+    "O resultado ficou abaixo do {a2}, que rendeu {f5} no período.",
+    "No acumulado do ano, a carteira ficou atrás do benchmark.",
+    "A carteira não superou o CDI no trimestre.",
+    "Sua carteira rendeu {f1}, contra {f5} do {a2}.",  # no direction claim
+])
+def test_wrong_direction_accepts_true_claims(sentence):
+    assert wrong_direction(sentence, BENCH, BELOW_BOTH) is None
+
+
+@pytest.mark.parametrize("sentence", [
+    "Sua carteira rendeu {f1}, acima do CDI no trimestre.",
+    "O resultado superou o {a2}, que rendeu {f5} no período.",
+    "No acumulado do ano, a carteira bateu o indicador de referência.",
+    "No ano, a carteira rendeu {f8}, superando os {f9} do benchmark.",
+])
+def test_wrong_direction_rejects_false_claims(sentence):
+    assert wrong_direction(sentence, BENCH, BELOW_BOTH) is not None
+
+
+def test_period_comes_from_the_nearest_cue():
+    sentence = "No trimestre a carteira ficou abaixo do CDI, mas no acumulado do ano superou o indicador."
+    assert wrong_direction(sentence, BENCH, MIXED) is None
+    assert wrong_direction(sentence, BENCH, BELOW_BOTH) is not None
+    after = "A carteira ficou abaixo do CDI no trimestre, mas no ano superou o indicador."
+    assert wrong_direction(after, BENCH, MIXED) is None
+
+
+def test_without_a_cue_year_facts_mean_the_year():
+    assert wrong_direction("A carteira rendeu {f8}, acima dos {f9} do CDI.", BENCH, MIXED) is None
+    assert wrong_direction("A carteira rendeu {f1}, acima dos {f5} do CDI.", BENCH, MIXED) is not None
+
+
+def test_superou_without_the_benchmark_is_not_a_benchmark_claim():
+    assert wrong_direction("A renda fixa superou a renda variável.", BENCH, BELOW_BOTH) is None
+
+
+def test_validate_runs_the_direction_rule():
+    assert validate("Sua carteira ficou acima do CDI no trimestre.", BENCH, CLASSES, None, BELOW_BOTH) is not None

@@ -36,3 +36,12 @@ class Rankings:
             return True  # nothing to compare against
         target = max(by_entity.values()) if side == "top" else min(by_entity.values())
         return by_entity[entity] == target
+
+
+@dataclass(frozen=True)
+class BenchmarkGap:
+    """Portfolio return minus benchmark return, in percentage points, to check "above/below" claims."""
+
+    name: str
+    quarter: float
+    year: float

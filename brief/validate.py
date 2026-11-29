@@ -1,7 +1,7 @@
 import re
 import unicodedata
 
-from brief.facts import Fact, Rankings
+from brief.facts import BenchmarkGap, Fact, Rankings
 
 CITATION = re.compile(r"\{([fap]\d+)\}")
 
@@ -133,6 +133,52 @@ def wrong_ranking(sentence: str, facts: dict[str, Fact], entities: dict[str, lis
     return None
 
 
+# Claims that the portfolio beat or trailed its benchmark.
+BELOW = re.compile(r"abaixo d|inferior|ficou atras|aquem d|perdeu para|nao (superou|bateu|acompanhou|alcancou)")
+ABOVE = re.compile(r"acima d|super(ou|ior|ando|a)\b|bateu|a frente d|ultrapass|excedeu|excedente")
+YEAR = re.compile(r"\bano\b|acumulad|anual")
+QUARTER = re.compile(r"trimestr|periodo|intervalo")
+BENCHMARK_WORDS = re.compile(r"benchmark|indicador|referencia|indexador")
+
+
+def wrong_direction(sentence: str, facts: dict[str, Fact], gap: BenchmarkGap | None) -> str | None:
+    """Reject "acima do CDI" when the portfolio was below it, for the quarter or the year.
+
+    The period is the last one named before the claim ("no ano, superou"), or else the first
+    one after it ("ficou abaixo do CDI no trimestre"). With no period named, it is the year if
+    the sentence cites only year facts, else the quarter.
+    """
+    if gap is None:
+        return None
+    text = _text(sentence)
+    cited = [facts[id] for id in cited_ids(sentence)]
+    mentions_benchmark = (re.search(rf"\b{re.escape(normalize(gap.name))}\b", text) or BENCHMARK_WORDS.search(text)
+                          or any(f.source.startswith("portfolio.benchmark") for f in cited))
+    if not mentions_benchmark:
+        return None
+
+    claims = [(m.start(), "below") for m in BELOW.finditer(text)]
+    claims += [(m.start(), "above") for m in ABOVE.finditer(text) if not text[max(0, m.start() - 4):m.start()] == "nao "]
+    cues = [(m.start(), "year") for m in YEAR.finditer(text)] + [(m.start(), "quarter") for m in QUARTER.finditer(text)]
+    if cues:
+        default = None
+    else:
+        default = "year" if cited and all("ytd" in f.source for f in cited) else "quarter"
+
+    for position, side in claims:
+        if default:
+            period = default
+        else:
+            before = [c for c in cues if c[0] < position]
+            period = max(before)[1] if before else min(cues)[1]
+        value = gap.year if period == "year" else gap.quarter
+        actual = "above" if value > 0 else "below" if value < 0 else "level with"
+        if actual != side:
+            when = "over the year" if period == "year" else "in the quarter"
+            return f"Says the portfolio was {side} {gap.name} {when}, but it was {actual} it."
+    return None
+
+
 def missing_required(sentences: list[str], facts: dict[str, Fact]) -> list[str]:
     """Return the ids of required facts that no sentence cites, in fact order.
 
@@ -144,11 +190,11 @@ def missing_required(sentences: list[str], facts: dict[str, Fact]) -> list[str]:
 
 
 def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]],
-             rankings: Rankings | None = None) -> str | None:
+             rankings: Rankings | None = None, gap: BenchmarkGap | None = None) -> str | None:
     """Run the rules in order and return the first rejection reason, or None if the sentence passes.
 
     entities maps each entity name to its aliases, e.g. {"Renda Fixa": ["RF"]}. Without
-    rankings the ranking rule is skipped.
+    rankings or gap, the ranking or direction rule is skipped.
     """
     reason = unknown_id(sentence, facts)
     if reason is not None:
@@ -163,6 +209,10 @@ def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str
         return reason
 
     reason = wrong_ranking(sentence, facts, entities, rankings)
+    if reason is not None:
+        return reason
+
+    reason = wrong_direction(sentence, facts, gap)
     if reason is not None:
         return reason
 
