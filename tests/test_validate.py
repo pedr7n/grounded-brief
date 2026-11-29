@@ -1,5 +1,7 @@
+import pytest
+
 from brief.facts import Fact
-from brief.validate import cited_ids, typed_number, unknown_id, wrong_entity
+from brief.validate import cited_ids, typed_number, unknown_id, validate, wrong_entity
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", "Group"),
@@ -47,3 +49,18 @@ def test_wrong_entity_accepts_matching_entity():
 
 def test_wrong_entity_accepts_group_facts():
     assert wrong_entity("Retail grew while group revenue reached {f1}.", FACTS, ENTITIES) is None
+
+
+# All rules together
+@pytest.mark.parametrize(
+    "sentence, passes",
+    [
+        ("Group revenue reached {f1}.", True),
+        ("Retail drove the growth, with sales of {f3}.", True),
+        ("Wholesale margin improved to {f5}.", False),
+        ("Net debt fell roughly 9% to {f1}.", False),
+        ("Guidance raised to {f12}.", False),
+    ],
+)
+def test_validate(sentence, passes):
+    assert (validate(sentence, FACTS, ENTITIES) is None) == passes

@@ -37,3 +37,21 @@ def wrong_entity(sentence: str, facts: dict[str, Fact], entities: list[str]) -> 
         if fact_entity != "Group" and fact_entity != named:
             return f"Says {named} but {id} is a {fact_entity} fact"
     return None
+
+
+def validate(sentence: str, facts: dict[str, Fact], entities: list[str]) -> str | None:
+    """Run the rules in order and return the first rejection reason, or None if the sentence passes."""
+    reason = unknown_id(sentence, facts)
+    if reason is not None:
+        return reason
+    
+    reason = typed_number(sentence)
+    if reason is not None:
+        return reason
+
+    reason = wrong_entity(sentence, facts, entities)
+    if reason is not None:
+        return reason
+
+    
+    return None
