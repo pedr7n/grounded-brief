@@ -4,3 +4,4 @@ __pycache__/
 GUIA.md
 *.egg-info/
 .env
+evaluation/results/

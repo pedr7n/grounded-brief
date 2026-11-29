@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from brief.model import Model
 from brief.prepare import Prepared
-from brief.validate import missing_required, validate
+from brief.validate import check, missing_required
 
 SYSTEM = """Você escreve o comentário trimestral da carteira de investimentos de um cliente de um family office.
 
@@ -62,11 +62,13 @@ class Rejection:
     attempt: int
     sentence: str
     reason: str
+    rule: str = ""
 
 
 @dataclass
 class Draft:
     paragraphs: list[list[str]]
+    initial: list[list[str]] = field(default_factory=list)  # the model's first draft, before any check
     rejections: list[Rejection] = field(default_factory=list)
     dropped: list[str] = field(default_factory=list)  # sentences left out of the final text
     missing: list[str] = field(default_factory=list)  # required fact ids still not cited at the end
@@ -171,15 +173,17 @@ def generate(prepared: Prepared, model: Model, max_attempts: int = 3) -> Draft:
     reply = model.complete(messages)
     messages.append({"role": "assistant", "content": reply})
     draft = Draft(parse_draft(reply))
+    draft.initial = [list(p) for p in draft.paragraphs]
 
     for attempt in range(1, max_attempts + 1):
         bad = []
         for p, paragraph in enumerate(draft.paragraphs):
             for s, sentence in enumerate(paragraph):
-                reason = validate(sentence, prepared.facts, prepared.entities, prepared.rankings, prepared.gap)
-                if reason is not None:
+                failure = check(sentence, prepared.facts, prepared.entities, prepared.rankings, prepared.gap)
+                if failure is not None:
+                    rule, reason = failure
                     bad.append((p, s, reason))
-                    draft.rejections.append(Rejection(attempt, sentence, reason))
+                    draft.rejections.append(Rejection(attempt, sentence, reason, rule))
         missing = [] if bad else missing_required(_sentences(draft), prepared.facts)
         if not bad and not missing:
             break

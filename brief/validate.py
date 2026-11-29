@@ -227,6 +227,27 @@ def missing_required(sentences: list[str], facts: dict[str, Fact]) -> list[str]:
     return [id for id, fact in facts.items() if fact.required and id not in cited]
 
 
+def check(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]],
+          rankings: Rankings | None = None, gap: BenchmarkGap | None = None) -> tuple[str, str] | None:
+    """Run the rules in order and return (rule name, reason) for the first that fails, or None.
+
+    The unknown-id rule runs first so the others only ever look up facts that exist.
+    """
+    rules = [
+        ("unknown_id", lambda: unknown_id(sentence, facts)),
+        ("typed_number", lambda: typed_number(sentence)),
+        ("wrong_entity", lambda: wrong_entity(sentence, facts, entities)),
+        ("wrong_ranking", lambda: wrong_ranking(sentence, facts, entities, rankings)),
+        ("wrong_direction", lambda: wrong_direction(sentence, facts, gap)),
+        ("wrong_weight_change", lambda: wrong_weight_change(sentence, facts, entities, rankings)),
+    ]
+    for name, rule in rules:
+        reason = rule()
+        if reason is not None:
+            return name, reason
+    return None
+
+
 def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]],
              rankings: Rankings | None = None, gap: BenchmarkGap | None = None) -> str | None:
     """Run the rules in order and return the first rejection reason, or None if the sentence passes.
@@ -234,28 +255,5 @@ def validate(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str
     entities maps each entity name to its aliases, e.g. {"Renda Fixa": ["RF"]}. Without
     rankings or gap, the ranking or direction rule is skipped.
     """
-    reason = unknown_id(sentence, facts)
-    if reason is not None:
-        return reason
-
-    reason = typed_number(sentence)
-    if reason is not None:
-        return reason
-
-    reason = wrong_entity(sentence, facts, entities)
-    if reason is not None:
-        return reason
-
-    reason = wrong_ranking(sentence, facts, entities, rankings)
-    if reason is not None:
-        return reason
-
-    reason = wrong_direction(sentence, facts, gap)
-    if reason is not None:
-        return reason
-
-    reason = wrong_weight_change(sentence, facts, entities, rankings)
-    if reason is not None:
-        return reason
-
-    return None
+    failure = check(sentence, facts, entities, rankings, gap)
+    return failure[1] if failure else None

@@ -18,6 +18,18 @@ class OpenAICompatible:
         self.client = OpenAI(base_url=base_url, api_key=api_key, timeout=timeout)
         self.model = model
 
-    def complete(self, messages: list[dict[str, str]]) -> str:
-        response = self.client.chat.completions.create(model=self.model, messages=messages)
-        return response.choices[0].message.content or ""
+    def complete(self, messages: list[dict[str, str]], retries: int = 4) -> str:
+        """Call the model, waiting and retrying on rate limits and server errors (5, 15, 30, 60 s)."""
+        import time
+
+        from openai import APIConnectionError, APITimeoutError, InternalServerError, RateLimitError
+
+        for attempt in range(retries + 1):
+            try:
+                response = self.client.chat.completions.create(model=self.model, messages=messages)
+                return response.choices[0].message.content or ""
+            except (RateLimitError, InternalServerError, APIConnectionError, APITimeoutError):
+                if attempt == retries:
+                    raise
+                time.sleep([5, 15, 30, 60][min(attempt, 3)])
+        raise AssertionError("unreachable")
