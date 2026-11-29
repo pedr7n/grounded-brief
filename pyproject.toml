@@ -1,0 +1,12 @@
+[project]
+name = "grounded-brief"
+version = "0.1.0"
+description = "LLM-written financial summaries where every number comes from your data."
+requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
