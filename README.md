@@ -25,7 +25,7 @@ A sentence is rejected, with a reason, when it:
 | Rule | Example | Why it is rejected |
 |---|---|---|
 | Cites an unknown fact | `Guidance was raised to {f12}.` | There is no fact `f12`. |
-| Types its own number | `Net debt fell roughly 9% to {f6}.` | "9%" comes from the model, not from the data. |
+| Types its own number | `Net debt fell roughly 9% to {f6}.` | "9%" comes from the model, not from the data. Numbers in words ("cinco por cento", "metade") count too. |
 | Cites another entity's fact | `Wholesale margin improved to {f5}.` | `f5` is the Retail margin. |
 | Claims a ranking that is false | `Renda Variável was the largest contributor.` | Renda Fixa contributed more. Ambiguous words ("led", "highlight") must hold for both return and contribution, unless the sentence says which one it means. |
 

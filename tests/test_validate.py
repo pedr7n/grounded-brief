@@ -62,6 +62,28 @@ def test_typed_number_rejects_asset_name_typed_out():
     assert typed_number("O Tesouro IPCA+ 2035 contribuiu com {f4}.") is not None
 
 
+@pytest.mark.parametrize("sentence", [
+    "Sua carteira rendeu cinco por cento.",
+    "A renda fixa ocupa metade da carteira.",
+    "Rendeu {f1}, o dobro do ano passado.",
+    "Foram resgatados dois milhões.",
+    "No terceiro trimestre, sua carteira rendeu {f1}.",
+    "Subiu um ponto em relação ao {a1}.",
+    "Os três maiores ativos somaram {f4}.",
+])
+def test_typed_number_rejects_numbers_in_words(sentence):
+    assert typed_number(sentence) is not None
+
+
+@pytest.mark.parametrize("sentence", [
+    "Uma classe se destacou, com {f2}.",  # "uma" as an article
+    "Em segundo lugar ficou a renda variável.",
+    "O {a1} teve um trimestre positivo.",
+])
+def test_typed_number_accepts_words_that_are_not_numbers(sentence):
+    assert typed_number(sentence) is None
+
+
 def test_typed_number_accepts_cited_asset_and_period():
     assert typed_number("No {p1}, o {a1} contribuiu com {f4}.") is None
 
@@ -204,3 +226,4 @@ def test_wrong_ranking_skipped_without_rankings():
 
 def test_validate_runs_the_ranking_rule():
     assert validate("A renda variável puxou o resultado.", CARTEIRA, CLASSES, RANKINGS) is not None
+

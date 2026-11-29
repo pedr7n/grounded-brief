@@ -44,10 +44,24 @@ def unknown_id(sentence: str, facts: dict[str, Fact]) -> str | None:
     return None
 
 
+# Numbers written as words. "um/uma" only counts before a unit, since it is also the article.
+NUMBER_WORDS = re.compile(
+    r"\b(dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze"
+    r"|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta"
+    r"|noventa|cem|cento|duzent[oa]s|trezent[oa]s|quatrocent[oa]s|quinhent[oa]s|seiscent[oa]s"
+    r"|setecent[oa]s|oitocent[oa]s|novecent[oa]s|mil|milhao|milhoes|bilhao|bilhoes"
+    r"|metade|dobro|triplo|terco|por cento)\b"
+    r"|\b(um|uma) (ponto|mil|milhao|bilhao|quarto|quinto|decimo)\b"
+    r"|\b(primeiro|segundo|terceiro|quarto) (trimestre|semestre)\b"
+)
+
+
 def typed_number(sentence: str) -> str | None:
     rest = CITATION.sub("", sentence)
     if re.search(r"\d", rest):
         return "Types a number the facts do not supply."
+    if NUMBER_WORDS.search(normalize(rest)):
+        return "Writes a number in words; cite the fact instead."
     return None
 
 
