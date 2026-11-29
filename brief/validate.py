@@ -81,10 +81,11 @@ def wrong_entity(sentence: str, facts: dict[str, Fact], entities: dict[str, list
 # "destaque positivo") can mean return or contribution, so they must hold for both.
 CLAIMS = [
     (re.compile(r"maior(es)? contribuic|mais contribuiu|puxou|principal (fonte|motor|responsavel)"
-                r"|maior parte do (resultado|retorno|ganho)"), "top", ("contribution",)),
+                r"|maior parte do (resultado|retorno|ganho)|lider\w* (a |as )?contribuic"), "top", ("contribution",)),
     (re.compile(r"maior (retorno|rentabilidade|valorizacao|alta|rendimento)|rendeu mais|mais rentavel"
-                r"|melhor retorno"), "top", ("return",)),
-    (re.compile(r"lider|destaque positivo|principal destaque|maior destaque|melhor (desempenho|resultado)"),
+                r"|melhor retorno|lider\w* (o |a )?(retorno|rentabilidade|valorizacao)"), "top", ("return",)),
+    (re.compile(r"lider(?!\w* (o |a |as )?(retorno|rentabilidade|valorizacao|contribuic))|destaque positivo"
+                r"|principal destaque|maior destaque|melhor (desempenho|resultado)"),
      "top", ("contribution", "return")),
     (re.compile(r"menor(es)? contribuic|menos contribuiu"), "bottom", ("contribution",)),
     (re.compile(r"menor (retorno|rentabilidade|valorizacao|rendimento)|rendeu menos|pior retorno"),
@@ -184,6 +185,8 @@ def wrong_direction(sentence: str, facts: dict[str, Fact], gap: BenchmarkGap | N
 WEIGHT_WORDS = re.compile(r"\b(peso|exposicao|alocacao|participacao|posicao|fatia|parcela alocada)")
 WEIGHT_UP = re.compile(r"aument|elev|\bsub(iu|iram|ir)\b|cresceu|ampli|reforc|acrescent")
 WEIGHT_DOWN = re.compile(r"reduz|diminu|\bcai(u|ram)\b|\bcort|recu(ou|aram)|enxug")
+WEIGHT_REACH = 40  # characters between a weight word and the verb that goes with it
+PURPOSE = re.compile(r"\b(para|visando|a fim de|de modo a|buscando|com o objetivo de)\s+$")
 WEIGHT_SAME = re.compile(r"mant(eve|ivemos|iveram|ida|ido)|estavel|inalterad|permaneceu")
 
 
@@ -191,8 +194,9 @@ def wrong_weight_change(sentence: str, facts: dict[str, Fact], entities: dict[st
                         rankings: Rankings | None) -> str | None:
     """Reject "reduzimos a exposição em renda variável" when its weight went up.
 
-    This is where the analyst's notes and the data can disagree. The claim is taken to be
-    about the class named closest to the verb; sentences citing an asset are skipped.
+    This is where the analyst's notes and the data can disagree. Each weight word goes with
+    the verb nearest to it and the class named nearest to it; sentences citing an asset are
+    skipped.
     """
     if rankings is None or "weight_change" not in rankings.values:
         return None
@@ -205,15 +209,24 @@ def wrong_weight_change(sentence: str, facts: dict[str, Fact], entities: dict[st
     if not mentions:
         return None
     changes = rankings.values["weight_change"]
-    for pattern, said in ((WEIGHT_UP, "went up"), (WEIGHT_DOWN, "went down"), (WEIGHT_SAME, "stayed the same")):
-        for verb in pattern.finditer(text):
-            entity = min(mentions, key=lambda m: abs(m[1] - verb.start()))[0]
-            if entity not in changes:
-                continue
-            change = changes[entity]
-            actual = "went up" if change > 0 else "went down" if change < 0 else "stayed the same"
-            if actual != said:
-                return f"Says the weight of {entity} {said}, but it {actual}."
+    verbs = [(m.start(), said) for pattern, said in
+             ((WEIGHT_UP, "went up"), (WEIGHT_DOWN, "went down"), (WEIGHT_SAME, "stayed the same"))
+             for m in pattern.finditer(text)
+             if not PURPOSE.search(text[:m.start()])]  # "para reduzir a dependência" is a purpose
+    # Each weight word goes with its nearest verb, so "aumentamos a exposição em X para reduzir a
+    # dependência do mercado local" is read as "went up": "reduzir" is about the dependence.
+    for word in WEIGHT_WORDS.finditer(text):
+        near = [v for v in verbs if abs(v[0] - word.start()) <= WEIGHT_REACH]
+        if not near:
+            continue
+        said = min(near, key=lambda v: abs(v[0] - word.start()))[1]
+        entity = min(mentions, key=lambda m: abs(m[1] - word.start()))[0]
+        if entity not in changes:
+            continue
+        change = changes[entity]
+        actual = "went up" if change > 0 else "went down" if change < 0 else "stayed the same"
+        if actual != said:
+            return f"Says the weight of {entity} {said}, but it {actual}."
     return None
 
 

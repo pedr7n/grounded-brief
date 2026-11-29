@@ -98,6 +98,8 @@ The encoding, the column separator and the decimal separator can each be set in 
 
 Errors no rule covers, such as an invented cause, are not counted; the letters are saved so a person can read them.
 
+**First run** (gemini-3-flash-preview, 15 of 20 reports; the rest hit the free tier's rate limit): 131 sentences, and every sentence the rules rejected in the first drafts turned out to be correct. The 5 rejections were false positives in two rules ("liderou a contribuição" read as ambiguous; "aumentamos a exposição … para reduzir a dependência" read as a cut), and one correct sentence was dropped because of it. Both rules were fixed and the sentences added as tests. The run did not include contradicting notes; a full run is pending.
+
 ## Roadmap
 
 - [x] Fact model and citation parser

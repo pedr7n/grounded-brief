@@ -216,6 +216,20 @@ def test_qualifier_settles_an_ambiguous_claim():
     assert ranking("Em termos de contribuição, a renda variável liderou.") is not None
 
 
+@pytest.mark.parametrize("sentence", [
+    # False positives seen in the first evaluation run: the verb names its measure.
+    "A renda variável liderou o retorno no período com {f3}.",
+    "A renda fixa liderou a contribuição para o resultado com {f2}.",
+    "A renda fixa liderou a contribuição positiva para o resultado com retorno de {f2}.",
+])
+def test_liderou_followed_by_its_measure_is_not_ambiguous(sentence):
+    assert ranking(sentence) is None
+
+
+def test_liderou_the_wrong_measure_is_still_caught():
+    assert ranking("A renda variável liderou a contribuição.") is not None
+
+
 def test_ambiguous_claim_true_for_neither():
     assert "neither" in ranking("O multimercado teve o melhor desempenho.")
 
@@ -297,6 +311,10 @@ def weight(sentence: str) -> str | None:
     "A participação da renda variável subiu, enquanto a do multimercado caiu.",
     "A renda variável subiu no trimestre.",  # about return, not weight
     "Na renda fixa, reduzimos a posição no {a1}.",  # about an asset
+    # Seen in the first evaluation run: "reduzir" is about the dependence, not the weight.
+    "Aumentamos a exposição em renda variável, que finalizou com peso maior, para reduzir a dependência do mercado.",
+    "Elevamos a participação em renda variável visando reduzir a dependência do mercado local.",
+    "Aumentamos a exposição em renda variável a fim de diminuir o risco concentrado.",
 ])
 def test_wrong_weight_change_accepts_true_claims(sentence):
     assert weight(sentence) is None
@@ -307,6 +325,7 @@ def test_wrong_weight_change_accepts_true_claims(sentence):
     "Aumentamos a alocação em multimercado.",
     "O peso da renda fixa caiu.",
     "Mantivemos a exposição em renda variável.",
+    "Reduzimos a exposição em renda variável para aumentar a liquidez.",  # purpose verb doesn't hide the claim
 ])
 def test_wrong_weight_change_rejects_false_claims(sentence):
     assert weight(sentence) is not None
