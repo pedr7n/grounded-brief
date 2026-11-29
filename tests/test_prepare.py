@@ -1,0 +1,125 @@
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from brief.prepare import Config, prepare
+from brief.validate import validate
+
+EXAMPLES = Path(__file__).parent.parent / "examples" / "quarterly_portfolio"
+
+
+def load(name: str) -> dict:
+    return json.loads((EXAMPLES / f"{name}.json").read_text())
+
+
+def by_label(prepared, label: str):
+    matches = [f for f in prepared.facts.values() if f.label == label]
+    assert len(matches) == 1, label
+    return matches[0]
+
+
+@pytest.fixture
+def andrade():
+    return prepare(load("andrade"))
+
+
+@pytest.fixture
+def souza():
+    return prepare(load("souza"))
+
+
+def test_ids_are_unique_and_match_the_key(andrade):
+    assert all(id == fact.id for id, fact in andrade.facts.items())
+
+
+def test_portfolio_facts(andrade):
+    assert by_label(andrade, "Período do relatório").value == "3º trimestre de 2026"
+    assert by_label(andrade, "Retorno da carteira no período").value == "+2,85%"
+    assert by_label(andrade, "Patrimônio no fim do período").value == "R$ 48.045.200,00"
+
+
+def test_derived_facts_are_computed_and_traced(andrade):
+    diff = by_label(andrade, "Diferença da carteira para o benchmark no período")
+    assert diff.value == "-0,45 p.p."
+    assert "−" in diff.source
+    assert by_label(andrade, "Retorno da carteira como percentual do benchmark no período").value == "86,4%"
+
+
+def test_withdrawal_direction_goes_in_the_label(andrade, souza):
+    assert by_label(andrade, "Resgates líquidos no período").value == "R$ 500.000,00"
+    assert by_label(souza, "Aportes líquidos no período").value == "R$ 300.000,00"
+
+
+def test_no_percent_of_benchmark_when_benchmark_is_not_positive():
+    data = load("andrade")
+    data["portfolio"]["benchmark"]["return_pct"] = -0.5
+    labels = [f.label for f in prepare(data).facts.values()]
+    assert "Retorno da carteira como percentual do benchmark no período" not in labels
+
+
+def test_class_facts_belong_to_their_class(andrade):
+    assert by_label(andrade, "Contribuição de Renda Fixa para o retorno da carteira").entity == "Renda Fixa"
+
+
+def test_allocation_is_ordered_by_contribution(andrade):
+    classes = [f.label for f in andrade.facts.values()
+               if f.label.startswith("Contribuição de ") and f.source.startswith("allocation")]
+    assert classes[0] == "Contribuição de Renda Fixa para o retorno da carteira"
+    assert classes[-1] == "Contribuição de Internacional para o retorno da carteira"
+
+
+def test_asset_names_are_cited_and_linked_to_their_contribution(andrade):
+    asset = next(f for f in andrade.facts.values() if f.value == "ETF S&P 500")
+    assert asset.id.startswith("a") and asset.entity == "Internacional"
+    assert by_label(andrade, f"Contribuição de {asset.id} para o retorno da carteira").value == "-0,12 p.p."
+
+
+def test_detractor_floor_filters():
+    names = lambda p: [f.value for f in p.facts.values() if f.label == "Ativo com contribuição negativa"]
+    data = load("andrade")
+    assert names(prepare(data)) == ["ETF S&P 500", "Fundo Macro Alfa"]
+    assert names(prepare(data, replace(Config(), detractor_floor_pp=-0.10))) == ["ETF S&P 500"]
+    assert names(prepare(data, replace(Config(), top_detractors=1))) == ["ETF S&P 500"]
+
+
+def test_no_detractors_means_no_detractor_facts(souza):
+    assert not any(f.label == "Ativo com contribuição negativa" for f in souza.facts.values())
+
+
+def test_client_name_never_becomes_a_fact(andrade):
+    for fact in andrade.facts.values():
+        assert "Andrade" not in fact.value and "Andrade" not in fact.label
+    assert andrade.salutation == "Prezada Família Andrade"
+
+
+def test_entities_are_the_allocation_classes_with_aliases(souza):
+    assert souza.entities == {"Renda Fixa": ["RF"], "Multimercado": ["multimercados"], "Internacional": ["exterior"]}
+
+
+def test_rejects_unknown_schema_version():
+    data = load("andrade")
+    data["schema_version"] = "9.9"
+    with pytest.raises(ValueError, match="schema_version"):
+        prepare(data)
+
+
+def test_expected_sentences_pass_the_validator(andrade):
+    # The Andrade target text, as the model would write it with these facts.
+    sentences = [
+        "No {p1}, sua carteira rendeu {f4}, abaixo do {a1}, que rendeu {f5} no período.",
+        "No ano, a carteira acumula {f8}, contra {f9} do {a1}.",
+        "O patrimônio passou de {f1} para {f2}, já considerando resgates líquidos de {f3}.",
+        "A renda fixa foi a maior contribuição para o resultado, com {f15}, seguida pela renda variável, com {f19}.",
+        "A parcela internacional teve a menor contribuição, com {f27}.",
+        "Entre os ativos, o {a2} foi o principal destaque, com contribuição de {f28}.",
+        "Do lado negativo, o {a5} teve contribuição de {f31}.",
+        "Na alocação, a renda variável subiu de {f16} para {f17} da carteira, enquanto a renda fixa passou de {f12} para {f13}.",
+    ]
+    for s in sentences:
+        assert validate(s, andrade.facts, andrade.entities) is None, s
+
+
+def test_validator_catches_a_class_mixup(andrade):
+    assert validate("A renda variável contribuiu com {f15}.", andrade.facts, andrade.entities) is not None

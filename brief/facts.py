@@ -5,12 +5,14 @@ from dataclasses import dataclass
 class Fact:
     """One value from the source data that the model may cite by id.
 
-    The id prefix says what kind of value it is: f = number, a = asset name, p = period.
-    entity is the entity the value belongs to, or None when it describes the whole
-    portfolio and any sentence may cite it.
+    The id prefix says what kind of value it is: f = number, a = name (asset or
+    benchmark), p = period. entity is the entity the value belongs to, or None when it
+    describes the whole portfolio and any sentence may cite it. source says where the
+    value came from in the input, or how it was computed, for the audit trail.
     """
 
     id: str
     label: str
     value: str
     entity: str | None
+    source: str = ""

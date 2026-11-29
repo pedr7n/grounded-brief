@@ -45,7 +45,7 @@ validate("Wholesale margin improved to {f5}.", facts, entities)
 # 'Says Wholesale but f5 is a Retail fact'
 ```
 
-Citations come in three kinds: `{f1}` for numbers, `{a1}` for asset names and `{p1}` for periods. Names like "Tesouro IPCA+ 2035" contain digits, so the model cites them instead of typing them. Entities match by name or alias, ignoring case and accents, and a sentence that names several entities may cite facts from any of them.
+Citations come in three kinds: `{f1}` for numbers, `{a1}` for names (assets, benchmark) and `{p1}` for periods. Names like "Tesouro IPCA+ 2035" contain digits, so the model cites them instead of typing them. Entities match by name or alias, ignoring case and accents, and a sentence that names several entities may cite facts from any of them.
 
 The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
 
@@ -68,6 +68,7 @@ pytest
 
 - [x] Fact model and citation parser
 - [x] Validator with three rules, one test per rule
+- [x] Fact builder for quarterly portfolio reports, with Brazilian formatting and derived facts (`brief/prepare.py`)
 - [ ] Prompt and model call (provider-agnostic)
 - [ ] Rendering: citations replaced by formatted values
 - [ ] Evaluation on public quarterly reports: errors with and without the validator, per model
