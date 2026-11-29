@@ -1,5 +1,7 @@
 # Grounded Brief
 
+**English** · [Português](README.pt-BR.md)
+
 LLM-written financial summaries where every number comes from your data.
 
 Language models write fluent reports, and they also invent numbers: "revenue grew 9%" when it grew 8.1%. In a report a client relies on, one wrong figure is enough to lose their trust.
