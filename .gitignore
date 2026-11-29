@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 GUIA.md
 *.egg-info/
+.env

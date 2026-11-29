@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 
 [project.optional-dependencies]
 dev = ["pytest"]
+llm = ["openai", "python-dotenv"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

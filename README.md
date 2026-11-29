@@ -64,13 +64,24 @@ pip install -e ".[dev]"
 pytest
 ```
 
+To generate a report you need a model. Any OpenAI-compatible endpoint works (Gemini, OpenAI, a local Ollama):
+
+```bash
+pip install -e ".[llm]"
+cp .env.example .env   # then fill in LLM_API_KEY
+python -m brief examples/quarterly_portfolio/andrade.json
+```
+
+The report goes to stdout. Rejected sentences, and any dropped after three rounds, go to stderr.
+
 ## Roadmap
 
 - [x] Fact model and citation parser
 - [x] Validator with three rules, one test per rule
 - [x] Fact builder for quarterly portfolio reports, with Brazilian formatting and derived facts (`brief/prepare.py`)
-- [ ] Prompt and model call (provider-agnostic)
-- [ ] Rendering: citations replaced by formatted values
+- [x] Prompt and model call (any OpenAI-compatible endpoint), with rejected sentences sent back to be fixed
+- [x] Rendering: citations replaced by formatted values
+- [ ] CSV processor
 - [ ] Evaluation on public quarterly reports: errors with and without the validator, per model
 - [ ] HTTP API and Docker
 - [ ] Demo page
