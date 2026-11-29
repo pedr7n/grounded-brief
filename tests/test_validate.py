@@ -1,5 +1,5 @@
 from brief.facts import Fact
-from brief.validate import cited_ids, typed_number, unknown_id
+from brief.validate import cited_ids, typed_number, unknown_id, wrong_entity
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", "Group"),
@@ -34,3 +34,16 @@ def test_typed_number_rejects_digit_in_text():
 
 def test_typed_number_ignores_digits_inside_citations():
     assert typed_number("Revenue was {f1} and retail {f3}.") is None
+
+
+# Rule 3 — wrong entity
+def test_wrong_entity_rejects_other_entitys_fact():
+    assert wrong_entity("Wholesale margin improved to {f5}.", FACTS, ENTITIES) is not None
+
+
+def test_wrong_entity_accepts_matching_entity():
+    assert wrong_entity("Wholesale volumes were flat at {f7}.", FACTS, ENTITIES) is None
+
+
+def test_wrong_entity_accepts_group_facts():
+    assert wrong_entity("Retail grew while group revenue reached {f1}.", FACTS, ENTITIES) is None

@@ -23,3 +23,17 @@ def typed_number(sentence: str) -> str | None:
         return "Types a number the facts do not supply."
 
     return None
+
+
+def wrong_entity(sentence: str, facts: dict[str, Fact], entities: list[str]) -> str | None:
+    named = None
+    for entity in entities:
+        if entity in sentence:
+            named = entity
+    if named is None:
+        return None
+    for id in cited_ids(sentence):
+        fact_entity = facts[id].entity
+        if fact_entity != "Group" and fact_entity != named:
+            return f"Says {named} but {id} is a {fact_entity} fact"
+    return None
