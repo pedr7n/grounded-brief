@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from brief import format as fmt
-from brief.facts import Fact
+from brief.facts import Fact, Rankings
 
 SCHEMA_VERSION = "0.1"
 REPORT_TYPE = "quarterly_portfolio"
@@ -36,6 +36,7 @@ class Config:
 class Prepared:
     facts: dict[str, Fact]
     entities: dict[str, list[str]]
+    rankings: Rankings
     salutation: str  # local only: filled in by rendering, never sent to the model
     client_id: str
 
@@ -167,10 +168,15 @@ def prepare(data: dict, config: Config = Config()) -> Prepared:
 
     classes = [row["asset_class"] for row in data["allocation"]]
     entities = {c: config.aliases.get(c, []) for c in classes}
+    rankings = Rankings({
+        "contribution": {row["asset_class"]: row["contribution_pp"] for row in data["allocation"]},
+        "return": {row["asset_class"]: row["return_pct"] for row in data["allocation"]},
+    })
 
     return Prepared(
         facts=ids.facts,
         entities=entities,
+        rankings=rankings,
         salutation=data["client"]["salutation"],
         client_id=data["client"]["id"],
     )

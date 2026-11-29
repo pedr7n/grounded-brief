@@ -17,6 +17,7 @@ Regras obrigatórias:
 5. Só afirme o que os fatos sustentam. Não explique causas, não comente o mercado e não faça previsões.
 6. Não escreva saudação nem despedida: o sistema adiciona.
 7. Cite todos os fatos marcados como (obrigatório).
+8. Retorno é quanto uma classe rendeu; contribuição é quanto ela somou ao resultado da carteira. Ao dizer que uma classe foi a maior, a menor, liderou ou foi destaque, diga se é em retorno ou em contribuição.
 
 Escolha o que dizer:
 - Não cite todos os fatos. Uma boa carta tem de 6 a 10 frases, em 3 ou 4 parágrafos, e usa só os fatos que ajudam o cliente a entender o trimestre.
@@ -169,7 +170,7 @@ def generate(prepared: Prepared, model: Model, max_attempts: int = 3) -> Draft:
         bad = []
         for p, paragraph in enumerate(draft.paragraphs):
             for s, sentence in enumerate(paragraph):
-                reason = validate(sentence, prepared.facts, prepared.entities)
+                reason = validate(sentence, prepared.facts, prepared.entities, prepared.rankings)
                 if reason is not None:
                     bad.append((p, s, reason))
                     draft.rejections.append(Rejection(attempt, sentence, reason))

@@ -118,7 +118,7 @@ def test_expected_sentences_pass_the_validator(andrade):
         "Na alocação, a renda variável subiu de {f16} para {f17} da carteira, enquanto a renda fixa passou de {f12} para {f13}.",
     ]
     for s in sentences:
-        assert validate(s, andrade.facts, andrade.entities) is None, s
+        assert validate(s, andrade.facts, andrade.entities, andrade.rankings) is None, s
 
 
 def test_validator_catches_a_class_mixup(andrade):
@@ -130,3 +130,13 @@ def test_required_facts(andrade, souza):
     assert required(andrade) == ["+2,85%", "+3,30%", "+9,10%", "+10,20%", "ETF S&P 500", "Fundo Macro Alfa"]
     assert required(souza) == ["+3,62%", "+3,30%", "+10,85%", "+10,20%"]
 
+
+def test_rankings_come_from_the_allocation(andrade):
+    assert andrade.rankings.values["contribution"]["Renda Fixa"] == 1.44
+    assert andrade.rankings.values["return"]["Renda Variável"] == 4.50
+
+
+def test_validator_catches_the_ambiguous_highlight(andrade):
+    # Seen in a real run: Renda Variável had the highest return, but Renda Fixa contributed most.
+    sentence = "A Renda Variável foi o destaque positivo do trimestre com valorização de {f18}."
+    assert "Ambiguous" in validate(sentence, andrade.facts, andrade.entities, andrade.rankings)

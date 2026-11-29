@@ -1,8 +1,8 @@
 import pytest
 
-from brief.facts import Fact
+from brief.facts import Fact, Rankings
 from brief.validate import (cited_ids, missing_required, named_entities, typed_number, unknown_id,
-                            validate, wrong_entity)
+                            validate, wrong_entity, wrong_ranking)
 
 FACTS = {
     "f1": Fact("f1", "Group revenue", "€412.6 m", None),
@@ -141,3 +141,66 @@ def test_missing_required_lists_uncited_required_facts():
 
 def test_missing_required_looks_across_sentences():
     assert missing_required(["Rendeu {f1}.", "O {a1} caiu."], REQUIRED) == []
+
+
+# Rule 4 — ranking claims. Renda Fixa contributed most; Renda Variável had the highest return.
+RANKINGS = Rankings({
+    "contribution": {"Renda Fixa": 1.44, "Renda Variável": 0.90, "Multimercado": 0.42},
+    "return": {"Renda Fixa": 3.20, "Renda Variável": 4.50, "Multimercado": 2.10},
+})
+
+
+def ranking(sentence: str) -> str | None:
+    return wrong_ranking(sentence, CARTEIRA, CLASSES, RANKINGS)
+
+
+@pytest.mark.parametrize("sentence", [
+    "A renda fixa foi a maior contribuição para o resultado, com {f2}.",
+    "A renda fixa respondeu pela maior parte do resultado.",
+    "A renda variável teve o maior retorno do trimestre, com {f3}.",
+    "O multimercado teve a menor contribuição.",
+    "A renda fixa foi a maior contribuição, seguida pela renda variável, com {f3}.",
+    "Na renda fixa, o {a1} foi o principal destaque.",  # about the asset, not the class
+    "A renda variável subiu no trimestre.",  # no claim
+])
+def test_wrong_ranking_accepts_true_claims(sentence):
+    assert ranking(sentence) is None
+
+
+@pytest.mark.parametrize("sentence", [
+    "A renda variável foi a maior contribuição, com {f3}.",
+    "A renda variável puxou o resultado.",
+    "A renda fixa teve o maior retorno do trimestre.",
+    "A renda variável teve a menor contribuição.",
+])
+def test_wrong_ranking_rejects_false_claims(sentence):
+    assert ranking(sentence) is not None
+
+
+def test_ambiguous_claim_must_hold_for_both_measures():
+    reason = ranking("A renda variável foi o destaque positivo do trimestre, com {f3}.")
+    assert "Ambiguous" in reason and "return" in reason and "contribution" in reason
+
+
+def test_ambiguous_claim_true_for_both_passes():
+    both = Rankings({"contribution": {"Renda Fixa": 2.0, "Multimercado": 0.5},
+                     "return": {"Renda Fixa": 3.7, "Multimercado": 3.4}})
+    assert wrong_ranking("A renda fixa liderou a valorização.", CARTEIRA, CLASSES, both) is None
+
+
+def test_qualifier_settles_an_ambiguous_claim():
+    assert ranking("Em termos de retorno, a renda variável liderou os ganhos.") is None
+    assert ranking("Em contribuição, a renda fixa foi o principal destaque.") is None
+    assert ranking("Em termos de contribuição, a renda variável liderou.") is not None
+
+
+def test_ambiguous_claim_true_for_neither():
+    assert "neither" in ranking("O multimercado teve o melhor desempenho.")
+
+
+def test_wrong_ranking_skipped_without_rankings():
+    assert wrong_ranking("A renda variável puxou o resultado.", CARTEIRA, CLASSES, None) is None
+
+
+def test_validate_runs_the_ranking_rule():
+    assert validate("A renda variável puxou o resultado.", CARTEIRA, CLASSES, RANKINGS) is not None

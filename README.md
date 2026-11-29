@@ -27,6 +27,7 @@ A sentence is rejected, with a reason, when it:
 | Cites an unknown fact | `Guidance was raised to {f12}.` | There is no fact `f12`. |
 | Types its own number | `Net debt fell roughly 9% to {f6}.` | "9%" comes from the model, not from the data. |
 | Cites another entity's fact | `Wholesale margin improved to {f5}.` | `f5` is the Retail margin. |
+| Claims a ranking that is false | `Renda Variável was the largest contributor.` | Renda Fixa contributed more. Ambiguous words ("led", "highlight") must hold for both return and contribution, unless the sentence says which one it means. |
 
 ```python
 from brief.facts import Fact
@@ -51,7 +52,7 @@ One more rule looks at the whole text instead of a single sentence: **required f
 
 The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
 
-What the validator does not catch: a real number in a wrong claim. "Retail drove the growth, with sales of {f3}" passes even if Retail did not drive the growth. Those cases need a person, and the evaluation will measure how often they happen.
+What the validator does not catch: a real number in a wrong claim it has no rule for. Rankings are checked, but "Retail grew because of new stores" passes: there is no data about why. Those cases need a person, and the evaluation will measure how often they happen.
 
 ## Run it
 
