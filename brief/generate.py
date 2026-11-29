@@ -18,17 +18,22 @@ Regras obrigatórias:
 6. Não escreva saudação nem despedida: o sistema adiciona.
 7. Cite todos os fatos marcados como (obrigatório).
 
+Escolha o que dizer:
+- Não cite todos os fatos. Uma boa carta tem de 6 a 10 frases, em 3 ou 4 parágrafos, e usa só os fatos que ajudam o cliente a entender o trimestre.
+- Comece pelo que mais importa: como a carteira foi em relação ao benchmark.
+- Depois, destaque o que foi relevante neste trimestre: a classe que mais contribuiu, aportes ou resgates, ativos que tiraram retorno, uma mudança de alocação que chame atenção.
+- Deixe de fora o que não acrescenta: pesos que quase não mudaram, classes com contribuição pequena, o patrimônio inicial e final se não houver nada a dizer sobre eles, números repetidos.
+- Prefira uma frase que conecte dois fatos a duas frases soltas.
+
+Tom:
+- Escreva como um gestor que conhece o cliente, não como um sistema: frases naturais e variadas, sem jargão desnecessário.
+- Evite repetir fórmulas como "registrou", "apresentou" ou "contribuiu com" em frases seguidas.
+- Use o artigo certo para cada ativo (a LCI, o CDB, o fundo).
+
 Formato da resposta:
 - Uma frase por linha.
 - Uma linha em branco entre parágrafos.
-- Sem markdown, sem listas, sem títulos.
-
-Estrutura sugerida, um parágrafo por item:
-1. Retorno da carteira no período e no ano, comparado ao benchmark.
-2. Evolução do patrimônio e movimentações.
-3. Contribuição das classes de ativo, da maior para a menor.
-4. Ativos de destaque, positivos e negativos. Se não houver ativos com contribuição negativa na lista, diga que nenhum ativo teve contribuição negativa relevante.
-5. Mudanças na alocação. Se o peso de uma classe não mudou, diga que se manteve e cite o valor uma vez."""
+- Sem markdown, sem listas, sem títulos."""
 
 REPAIR = """As frases abaixo foram rejeitadas pela verificação automática.
 

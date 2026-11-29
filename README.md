@@ -47,7 +47,7 @@ validate("Wholesale margin improved to {f5}.", facts, entities)
 
 Citations come in three kinds: `{f1}` for numbers, `{a1}` for names (assets, benchmark) and `{p1}` for periods. Names like "Tesouro IPCA+ 2035" contain digits, so the model cites them instead of typing them. Entities match by name or alias, ignoring case and accents, and a sentence that names several entities may cite facts from any of them.
 
-One more rule looks at the whole text instead of a single sentence: **required facts** must be cited somewhere. The fact builder marks the portfolio's return, the benchmark's return and every detractor as required, so the model cannot leave out how the portfolio did or the bad news. When one is missing, the model is asked for a sentence that cites it, and that sentence goes through the same rules.
+One more rule looks at the whole text instead of a single sentence: **required facts** must be cited somewhere. The fact builder marks the portfolio's and the benchmark's return, for the quarter and the year, and every detractor as required, so the model cannot leave out how the portfolio did or the bad news. When one is missing, the model is asked for a sentence that cites it, and that sentence goes through the same rules.
 
 The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
 

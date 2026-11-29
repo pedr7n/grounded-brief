@@ -102,9 +102,11 @@ def _portfolio(ids: _Ids, data: dict) -> None:
                 fmt.percent(_d(p["return_pct"]) / _d(b["return_pct"]) * 100, places=1, signed=False), None,
                 "portfolio.return_pct ÷ portfolio.benchmark.return_pct × 100")
 
-    ids.add("f", "Retorno da carteira no ano", fmt.percent(p["return_ytd_pct"]), None, "portfolio.return_ytd_pct")
+    # Required too: a good quarter can hide a bad year, and the reverse.
+    ids.add("f", "Retorno da carteira no ano", fmt.percent(p["return_ytd_pct"]), None, "portfolio.return_ytd_pct",
+            required=True)
     ids.add("f", "Retorno do benchmark no ano", fmt.percent(b["return_ytd_pct"]), None,
-            "portfolio.benchmark.return_ytd_pct")
+            "portfolio.benchmark.return_ytd_pct", required=True)
     ids.add("f", "Diferença da carteira para o benchmark no ano",
             fmt.points(_d(p["return_ytd_pct"]) - _d(b["return_ytd_pct"])), None,
             "portfolio.return_ytd_pct − portfolio.benchmark.return_ytd_pct")

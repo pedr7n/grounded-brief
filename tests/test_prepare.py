@@ -127,5 +127,6 @@ def test_validator_catches_a_class_mixup(andrade):
 
 def test_required_facts(andrade, souza):
     required = lambda p: [f.value for f in p.facts.values() if f.required]
-    assert required(andrade) == ["+2,85%", "+3,30%", "ETF S&P 500", "Fundo Macro Alfa"]
-    assert required(souza) == ["+3,62%", "+3,30%"]
+    assert required(andrade) == ["+2,85%", "+3,30%", "+9,10%", "+10,20%", "ETF S&P 500", "Fundo Macro Alfa"]
+    assert required(souza) == ["+3,62%", "+3,30%", "+10,85%", "+10,20%"]
+

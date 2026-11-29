@@ -103,8 +103,8 @@ def test_render_refuses_unknown_ids(prepared):
         render([["Valor {f99}."]], prepared)
 
 
-# Required facts. In the Andrade example: f4 (return), f5 (benchmark return), a5 and a6 (detractors).
-COMPLETE = "Sua carteira rendeu {f4}, contra {f5} do {a1}.\n\nOs destaques negativos foram o {a5} e o {a6}."
+# Required facts. In the Andrade example: f4, f5 (quarter returns), f8, f9 (year returns), a5, a6 (detractors).
+COMPLETE = "Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.\n\nOs destaques negativos foram o {a5} e o {a6}."
 
 
 def test_required_facts_are_marked_in_the_prompt(full):
@@ -123,7 +123,7 @@ def test_complete_draft_needs_one_call(full):
 
 def test_missing_required_facts_are_asked_for_and_placed_in_their_paragraph(full):
     model = FakeModel(
-        "Sua carteira rendeu {f4}, contra {f5} do {a1}.\n\nO patrimônio chegou a {f2}.",
+        "Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.\n\nO patrimônio chegou a {f2}.",
         "2: O {a5} teve contribuição de {f31}.\n2: O {a6} teve contribuição de {f32}.",
     )
     draft = generate(full, model)
@@ -137,19 +137,19 @@ def test_missing_required_facts_are_asked_for_and_placed_in_their_paragraph(full
 
 def test_added_sentences_are_validated_too(full):
     model = FakeModel(
-        "Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+        "Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.",
         "1: O ETF S&P 500 e o {a6} tiveram contribuição negativa.",  # types the name: rejected
         "1: Os destaques negativos foram o {a5} e o {a6}.",
     )
     draft = generate(full, model)
     assert draft.rejections[0].sentence == "O ETF S&P 500 e o {a6} tiveram contribuição negativa."
-    assert draft.paragraphs == [["Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+    assert draft.paragraphs == [["Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.",
                                  "Os destaques negativos foram o {a5} e o {a6}."]]
     assert draft.missing == []
 
 
 def test_sentence_for_unknown_paragraph_becomes_a_new_paragraph(full):
-    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}.",
+    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.",
                       "7: Os destaques negativos foram o {a5} e o {a6}.")
     draft = generate(full, model)
     assert draft.paragraphs[-1] == ["Os destaques negativos foram o {a5} e o {a6}."]
@@ -158,12 +158,12 @@ def test_sentence_for_unknown_paragraph_becomes_a_new_paragraph(full):
 def test_still_missing_after_last_attempt_is_reported(full):
     model = FakeModel("Sua carteira rendeu {f4}.", "1: Nada a acrescentar.", "1: Ainda nada.")
     draft = generate(full, model, max_attempts=3)
-    assert draft.missing == ["f5", "a5", "a6"]
+    assert draft.missing == ["f5", "f8", "f9", "a5", "a6"]
     assert draft.paragraphs[0][0] == "Sua carteira rendeu {f4}."
 
 
 def test_dropping_a_sentence_can_make_a_required_fact_missing(full):
-    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}.\nO {a5} e o {a6} caíram 3%.",
+    model = FakeModel("Sua carteira rendeu {f4}, contra {f5} do {a1}. No ano, {f8} contra {f9}.\nO {a5} e o {a6} caíram 3%.",
                       "1: REMOVER", "1: Nada.")
     draft = generate(full, model, max_attempts=3)
     assert draft.dropped == ["O {a5} e o {a6} caíram 3%."]
