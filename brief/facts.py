@@ -3,9 +3,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Fact:
-    """One number from the source data that the model may cite by id."""
+    """One value from the source data that the model may cite by id.
+
+    The id prefix says what kind of value it is: f = number, a = asset name, p = period.
+    entity is the entity the value belongs to, or None when it describes the whole
+    portfolio and any sentence may cite it.
+    """
 
     id: str
     label: str
     value: str
-    entity: str
+    entity: str | None

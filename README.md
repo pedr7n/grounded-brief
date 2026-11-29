@@ -33,16 +33,19 @@ from brief.facts import Fact
 from brief.validate import validate
 
 facts = {
-    "f1": Fact("f1", "Group revenue", "€412.6 m", "Group"),
+    "f1": Fact("f1", "Group revenue", "€412.6 m", None),  # None: belongs to the whole group
     "f5": Fact("f5", "Retail gross margin", "38.4%", "Retail"),
 }
+entities = {"Retail": [], "Wholesale": ["wholesale business"]}  # name -> aliases
 
-validate("Group revenue reached {f1}.", facts, ["Retail", "Wholesale"])
+validate("Group revenue reached {f1}.", facts, entities)
 # None: the sentence passes
 
-validate("Wholesale margin improved to {f5}.", facts, ["Retail", "Wholesale"])
+validate("Wholesale margin improved to {f5}.", facts, entities)
 # 'Says Wholesale but f5 is a Retail fact'
 ```
+
+Citations come in three kinds: `{f1}` for numbers, `{a1}` for asset names and `{p1}` for periods. Names like "Tesouro IPCA+ 2035" contain digits, so the model cites them instead of typing them. Entities match by name or alias, ignoring case and accents, and a sentence that names several entities may cite facts from any of them.
 
 The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
 
