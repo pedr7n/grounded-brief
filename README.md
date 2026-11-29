@@ -1,0 +1,76 @@
+# Grounded Brief
+
+LLM-written financial summaries where every number comes from your data.
+
+Language models write fluent reports, and they also invent numbers: "revenue grew 9%" when it grew 8.1%. In a report a client relies on, one wrong figure is enough to lose their trust.
+
+Grounded Brief never lets the model type a number. The model gets facts with ids and writes sentences that cite them:
+
+```text
+Group revenue reached {f1}, up {f2} on last year.
+```
+
+Code checks each sentence, then fills each citation with the real value from the data:
+
+```text
+Group revenue reached €412.6 m, up +8.1% on last year.
+```
+
+> **Status:** in progress. The validator works and is tested; the model call, the evaluation and a demo come next (see [Roadmap](#roadmap)).
+
+## The validator
+
+A sentence is rejected, with a reason, when it:
+
+| Rule | Example | Why it is rejected |
+|---|---|---|
+| Cites an unknown fact | `Guidance was raised to {f12}.` | There is no fact `f12`. |
+| Types its own number | `Net debt fell roughly 9% to {f6}.` | "9%" comes from the model, not from the data. |
+| Cites another entity's fact | `Wholesale margin improved to {f5}.` | `f5` is the Retail margin. |
+
+```python
+from brief.facts import Fact
+from brief.validate import validate
+
+facts = {
+    "f1": Fact("f1", "Group revenue", "€412.6 m", "Group"),
+    "f5": Fact("f5", "Retail gross margin", "38.4%", "Retail"),
+}
+
+validate("Group revenue reached {f1}.", facts, ["Retail", "Wholesale"])
+# None: the sentence passes
+
+validate("Wholesale margin improved to {f5}.", facts, ["Retail", "Wholesale"])
+# 'Says Wholesale but f5 is a Retail fact'
+```
+
+The rules run in order and the first one that fails gives the reason. Order matters: the unknown-id check runs first, so the later rules only see facts that exist.
+
+What the validator does not catch: a real number in a wrong claim. "Retail drove the growth, with sales of {f3}" passes even if Retail did not drive the growth. Those cases need a person, and the evaluation will measure how often they happen.
+
+## Run it
+
+Requires Python 3.12 or later.
+
+```bash
+git clone https://github.com/pedr7n/grounded-brief.git
+cd grounded-brief
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+```
+
+## Roadmap
+
+- [x] Fact model and citation parser
+- [x] Validator with three rules, one test per rule
+- [ ] Prompt and model call (provider-agnostic)
+- [ ] Rendering: citations replaced by formatted values
+- [ ] Evaluation on public quarterly reports: errors with and without the validator, per model
+- [ ] HTTP API and Docker
+- [ ] Demo page
+
+## License
+
+MIT
