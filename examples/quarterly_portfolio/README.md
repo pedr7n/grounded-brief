@@ -1,0 +1,38 @@
+# Quarterly portfolio report: input format (draft v0.1)
+
+The canonical JSON every source turns into. A CSV upload and a JSON integration both end up here, and everything after (facts, model, validator, render) reads only this format.
+
+Each `*.json` file has an `*_expected.md` next to it: the text we want the finished pipeline to produce from that data. The examples are made up.
+
+| File | Case |
+|---|---|
+| `andrade.json` | Balanced portfolio, underperformed the CDI, net withdrawal, has detractors |
+| `souza.json` | Conservative portfolio, beat the CDI, net contribution, no detractors |
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `schema_version` | Version of this format. |
+| `report.type` | Always `quarterly_portfolio` for now. |
+| `report.period` | ISO dates (`YYYY-MM-DD`) and a display label. |
+| `report.currency` | ISO code; all money fields are in this currency. |
+| `client.id` | Internal id. |
+| `client.name`, `client.salutation` | **Never sent to the model.** Filled in by code when rendering. The salutation is given, not inferred, so the code never guesses how to address someone. |
+| `portfolio.market_value_start` / `_end` | Money, plain numbers with `.` as decimal separator. |
+| `portfolio.net_flows` | Contributions minus withdrawals in the period. Negative = net withdrawal. |
+| `portfolio.return_pct`, `return_ytd_pct` | Time-weighted return in percent (`2.85` means 2.85%), as reported by the source. Not recomputed from the values. |
+| `portfolio.benchmark` | Name and returns of the benchmark, same units. |
+| `allocation[]` | One row per asset class: weights at start and end (percent), return (percent), contribution to the portfolio return (percentage points). |
+| `top_contributors[]`, `top_detractors[]` | Assets with the largest positive / negative contribution, in percentage points, after the office's threshold is applied. May be empty: that means no *relevant* detractor, not that none was negative. |
+| `identifier` (optional, on assets) | `{"type": "CNPJ" \| "ISIN" \| "ticker", "value": "..."}`. Lets a later step look the asset up in a public base for a standard name and asset class. |
+
+Units are in the field name: `_pct` is percent, `_pp` is percentage points, no suffix on money. Numbers are always JSON numbers, never formatted strings: formatting (`R$ 1.234,56`, `+2,85%`) belongs to rendering.
+
+## Open questions
+
+1. ~~Names with digits~~: solved, asset names and periods are cited as `{a1}` and `{p1}`.
+2. ~~"Group" entity~~: solved, whole-portfolio facts have `entity=None` and entities have aliases.
+3. **Derived numbers.** "86% do CDI" or "0,45 p.p. abaixo do CDI" are not in the data. Either the fact builder computes them as extra facts, or the text doesn't say them. Computing them in code keeps the guarantee.
+4. **Analyst notes.** Real letters usually include market context written by a person. Should the format accept a free-text field that is passed through untouched?
+5. **Thresholds.** How many contributors/detractors to include is a business rule, configured per office and applied in code before the model sees anything. Proposed default: top 2 negatives at or below a floor, with the floor calibrated against 20–30 past letters (smallest negative that was mentioned vs largest that was left out).

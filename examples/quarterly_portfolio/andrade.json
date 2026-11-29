@@ -1,0 +1,44 @@
+{
+  "schema_version": "0.1",
+  "report": {
+    "type": "quarterly_portfolio",
+    "period": {
+      "start": "2026-07-01",
+      "end": "2026-09-30",
+      "label": "3º trimestre de 2026"
+    },
+    "currency": "BRL"
+  },
+  "client": {
+    "id": "CL-0042",
+    "name": "Família Andrade",
+    "salutation": "Prezada Família Andrade"
+  },
+  "portfolio": {
+    "market_value_start": 47200000.00,
+    "market_value_end": 48045200.00,
+    "net_flows": -500000.00,
+    "return_pct": 2.85,
+    "return_ytd_pct": 9.10,
+    "benchmark": {
+      "name": "CDI",
+      "return_pct": 3.30,
+      "return_ytd_pct": 10.20
+    }
+  },
+  "allocation": [
+    { "asset_class": "Renda Fixa", "weight_start_pct": 45.0, "weight_end_pct": 44.0, "return_pct": 3.20, "contribution_pp": 1.44 },
+    { "asset_class": "Multimercado", "weight_start_pct": 20.0, "weight_end_pct": 19.0, "return_pct": 2.10, "contribution_pp": 0.42 },
+    { "asset_class": "Renda Variável", "weight_start_pct": 20.0, "weight_end_pct": 22.0, "return_pct": 4.50, "contribution_pp": 0.90 },
+    { "asset_class": "Internacional", "weight_start_pct": 15.0, "weight_end_pct": 15.0, "return_pct": 0.60, "contribution_pp": 0.09 }
+  ],
+  "top_contributors": [
+    { "name": "Tesouro IPCA+ 2035", "asset_class": "Renda Fixa", "contribution_pp": 0.52 },
+    { "name": "Fundo de Ações Brasil Valor", "asset_class": "Renda Variável", "contribution_pp": 0.38 },
+    { "name": "CDB Pós-fixado Banco Alfa", "asset_class": "Renda Fixa", "contribution_pp": 0.30 }
+  ],
+  "top_detractors": [
+    { "name": "ETF S&P 500", "asset_class": "Internacional", "contribution_pp": -0.12 },
+    { "name": "Fundo Macro Alfa", "asset_class": "Multimercado", "contribution_pp": -0.05 }
+  ]
+}

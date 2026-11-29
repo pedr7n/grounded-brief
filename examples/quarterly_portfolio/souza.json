@@ -1,0 +1,40 @@
+{
+  "schema_version": "0.1",
+  "report": {
+    "type": "quarterly_portfolio",
+    "period": {
+      "start": "2026-07-01",
+      "end": "2026-09-30",
+      "label": "3º trimestre de 2026"
+    },
+    "currency": "BRL"
+  },
+  "client": {
+    "id": "CL-0107",
+    "name": "Carlos Souza",
+    "salutation": "Prezado Sr. Carlos Souza"
+  },
+  "portfolio": {
+    "market_value_start": 8500000.00,
+    "market_value_end": 9107700.00,
+    "net_flows": 300000.00,
+    "return_pct": 3.62,
+    "return_ytd_pct": 10.85,
+    "benchmark": {
+      "name": "CDI",
+      "return_pct": 3.30,
+      "return_ytd_pct": 10.20
+    }
+  },
+  "allocation": [
+    { "asset_class": "Renda Fixa", "weight_start_pct": 80.0, "weight_end_pct": 78.0, "return_pct": 3.70, "contribution_pp": 2.96 },
+    { "asset_class": "Multimercado", "weight_start_pct": 15.0, "weight_end_pct": 17.0, "return_pct": 3.40, "contribution_pp": 0.51 },
+    { "asset_class": "Internacional", "weight_start_pct": 5.0, "weight_end_pct": 5.0, "return_pct": 3.00, "contribution_pp": 0.15 }
+  ],
+  "top_contributors": [
+    { "name": "LCI Banco Beta", "asset_class": "Renda Fixa", "contribution_pp": 1.10 },
+    { "name": "Tesouro Selic 2029", "asset_class": "Renda Fixa", "contribution_pp": 0.95 },
+    { "name": "Fundo Multimercado Estratégia", "asset_class": "Multimercado", "contribution_pp": 0.51 }
+  ],
+  "top_detractors": []
+}
