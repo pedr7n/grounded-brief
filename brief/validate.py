@@ -65,7 +65,15 @@ def typed_number(sentence: str) -> str | None:
     return None
 
 
+# "nessa classe", "deste segmento": a class named in an earlier sentence. Rules read one sentence
+# at a time, so they cannot tell which class it is; the model is asked to name it instead.
+VAGUE_CLASS = re.compile(r"\b(n|d)?(ess|est)[ae]s? (classes?|segmentos?)\b")
+
+
 def wrong_entity(sentence: str, facts: dict[str, Fact], entities: dict[str, list[str]]) -> str | None:
+    vague = VAGUE_CLASS.search(_text(sentence))
+    if vague:
+        return f'Says "{vague.group(0)}"; name the class instead, since each sentence is checked on its own.'
     named = named_entities(sentence, entities)
     if not named:
         return None

@@ -338,3 +338,20 @@ def test_wrong_weight_change_reason_says_what_happened():
 
 def test_validate_runs_the_weight_rule():
     assert validate("Reduzimos a exposição em renda variável.", CARTEIRA, CLASSES, WEIGHTS) is not None
+
+
+# From the second evaluation run: correct sentences that referred to the previous sentence's class.
+# They are rejected for the vague reference, not for a wrong class, so the model knows what to fix.
+@pytest.mark.parametrize("sentence", [
+    "Diante da volatilidade da bolsa, reduzimos a alocação nessa classe para {f3} e aumentamos a exposição em Multimercado.",
+    "Nesta classe mantivemos o peso de {f3}, conduta também adotada para o segmento Multimercado.",
+    "Reduzimos a alocação nessa classe para buscar maior diversificação e aumentar a exposição em Renda Variável.",
+    "Desse segmento veio {f2}.",
+])
+def test_wrong_entity_rejects_vague_class_reference(sentence):
+    reason = wrong_entity(sentence, CARTEIRA, CLASSES)
+    assert reason is not None and "name the class" in reason
+
+
+def test_wrong_entity_accepts_class_word_without_reference():
+    assert wrong_entity("A Renda Fixa foi a classe que mais contribuiu, com {f2}.", CARTEIRA, CLASSES) is None
